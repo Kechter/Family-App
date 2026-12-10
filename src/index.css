@@ -424,7 +424,7 @@
 
 .mobile-tab {
   border-radius: var(--radius-btn);
-  @apply flex flex-col items-center justify-center gap-0.5 py-1.5 px-2 min-h-[48px] text-[11px] font-semibold text-muted transition-colors;
+  @apply flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 min-h-[50px] text-[10px] sm:text-[11px] font-semibold text-muted transition-colors whitespace-nowrap;
 }
 
 .mobile-tab-active {

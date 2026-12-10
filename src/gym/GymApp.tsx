@@ -37,16 +37,17 @@ const GymShell: React.FC<GymAppProps> = ({ onBackToFamily }) => {
   }
 
   return (
-    <div className="h-full flex flex-col bg-canvas text-main overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-canvas text-main overflow-hidden">
       {/* Compact Gym Header */}
-      <header className="flex-shrink-0 bg-surface border-b border-border px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <header className="pt-safe md:pt-0 flex-shrink-0 bg-surface/95 backdrop-blur-md border-b border-border px-3 sm:px-4 min-h-[3.5rem] py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {onBackToFamily && (
             <button
               type="button"
               onClick={onBackToFamily}
-              className="md:hidden p-2 -ml-1 rounded-xl text-muted hover:text-main hover:bg-surface-alt"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-xl text-muted hover:text-main hover:bg-surface-alt active:scale-95 transition-transform"
               title="Zurück zur Familien-App"
+              aria-label="Zurück zur Familien-App"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -65,7 +66,7 @@ const GymShell: React.FC<GymAppProps> = ({ onBackToFamily }) => {
         </div>
 
         {/* Desktop Sub-Nav Tabs */}
-        <nav className="hidden sm:flex items-center gap-1 bg-surface-alt p-1 rounded-xl border border-border">
+        <nav className="hidden md:flex items-center gap-1 bg-surface-alt p-1 rounded-xl border border-border">
           {(
             [
               ['home', 'Training', Dumbbell],
@@ -120,8 +121,8 @@ const GymShell: React.FC<GymAppProps> = ({ onBackToFamily }) => {
       </header>
 
       {/* Main Scrollable Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 pt-4 pb-6">
           {tab === 'home' && (
             <HomeView onOpenActiveWorkout={() => setShowActiveWorkout(true)} />
           )}
@@ -132,8 +133,8 @@ const GymShell: React.FC<GymAppProps> = ({ onBackToFamily }) => {
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation (3 clean tabs) */}
-      <nav className="sm:hidden flex-shrink-0 bg-surface border-t border-border px-2 py-1.5 grid grid-cols-3 gap-1">
+      {/* Mobile Bottom Navigation (always pinned inside fixed viewport) */}
+      <nav className="md:hidden pb-safe flex-shrink-0 bg-surface/95 backdrop-blur-md border-t border-border px-2 pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] grid grid-cols-3 gap-1">
         {(
           [
             ['home', 'Training', Dumbbell],
@@ -147,8 +148,8 @@ const GymShell: React.FC<GymAppProps> = ({ onBackToFamily }) => {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
-                active ? 'text-brand-primary bg-brand-primary/10' : 'text-muted'
+              className={`min-h-[52px] flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition-colors active:scale-95 ${
+                active ? 'text-brand-primary bg-brand-primary/10 font-bold' : 'text-muted'
               }`}
             >
               <Icon className="w-5 h-5 mb-0.5" />

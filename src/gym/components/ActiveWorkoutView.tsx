@@ -200,13 +200,13 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({ onClose })
   );
 
   return (
-    <div className="h-full flex flex-col bg-canvas">
+    <div className="h-full w-full flex flex-col bg-canvas overflow-hidden">
       {/* Top Bar */}
-      <div className="flex-shrink-0 bg-surface border-b border-border px-3 py-2.5 flex items-center justify-between gap-2">
+      <div className="pt-safe md:pt-0 flex-shrink-0 bg-surface/95 backdrop-blur-md border-b border-border px-3 py-2.5 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-muted hover:text-main hover:bg-surface-alt"
+          className="px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-muted hover:text-main hover:bg-surface-alt"
         >
           Minimieren
         </button>
@@ -221,7 +221,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({ onClose })
         <button
           type="button"
           onClick={handleFinish}
-          className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"
+          className="px-4 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"
         >
           Beenden
         </button>
@@ -282,7 +282,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({ onClose })
       )}
 
       {/* Scrollable Workout Body */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 max-w-3xl w-full mx-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 pb-safe space-y-4 max-w-3xl w-full mx-auto">
         {/* Optional Collapsible Mobility */}
         {allMobilityIds.length > 0 && (
           <div className="rounded-2xl bg-surface border border-border overflow-hidden">

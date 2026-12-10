@@ -324,11 +324,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Main Column */}
         <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
           {/* Compact Mobile Top Bar */}
-          <header
-            className={`${
-              standalone ? 'pt-safe' : ''
-            } shrink-0 flex items-center justify-between gap-1.5 border-b border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:hidden`}
-          >
+          <header className="pt-safe shrink-0 flex items-center justify-between gap-1.5 border-b border-slate-200 bg-white/95 px-2.5 py-2 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
             <div className="flex min-w-0 items-center gap-1">
               {onBackToFamily && (
                 <button
@@ -386,7 +382,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             className={
               activeTab === 'study'
                 ? 'min-h-0 flex-1 overflow-hidden'
-                : 'min-h-0 flex-1 overflow-y-auto'
+                : 'min-h-0 flex-1 overflow-y-auto overscroll-contain'
             }
           >
             {activeTab === 'study' ? (
@@ -398,8 +394,8 @@ export const AppShell: React.FC<AppShellProps> = ({
             )}
           </main>
 
-          {/* Mobile Bottom Navigation */}
-          <nav className="pb-safe shrink-0 grid grid-cols-4 border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
+          {/* Mobile Bottom Navigation (always pinned inside fixed viewport) */}
+          <nav className="pb-safe shrink-0 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-1 pt-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
             {navItems.map((item) => {
               const active = activeTab === item.tab;
               return (
@@ -407,9 +403,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={item.tab}
                   type="button"
                   onClick={() => setActiveTab(item.tab)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition ${
+                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition ${
                     active
-                      ? 'text-indigo-600 dark:text-indigo-400'
+                      ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >

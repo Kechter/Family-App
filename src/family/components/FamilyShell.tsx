@@ -34,7 +34,13 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-canvas text-main">
+    <div
+      className={
+        isFullScreenModule
+          ? 'h-[100dvh] overflow-hidden flex flex-col bg-canvas text-main'
+          : 'min-h-[100dvh] flex flex-col bg-canvas text-main'
+      }
+    >
       {/* Slim Demo Mode Banner */}
       {isDemoMode && (
         <div
@@ -264,7 +270,7 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
       <main
         className={
           isFullScreenModule
-            ? 'w-full flex-1 min-h-0 h-[100dvh] md:h-[calc(100dvh-4rem)] overflow-hidden'
+            ? 'fixed inset-0 z-30 md:static md:inset-auto md:z-auto w-full md:flex-1 min-h-0 md:h-[calc(100dvh-4rem)] overflow-hidden bg-canvas'
             : 'max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-5 pb-28 md:pb-10 w-full flex-1'
         }
       >
@@ -274,7 +280,7 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
       {/* Mobile Fixed Bottom Navigation Bar (hidden on /lernen and /gym) */}
       {!isFullScreenModule && (
         <nav
-          className={`mobile-nav px-2 py-1.5 grid items-center shadow-lg ${
+          className={`mobile-nav px-1.5 py-1.5 grid items-center shadow-lg ${
             isAdmin ? 'grid-cols-5' : 'grid-cols-3'
           }`}
         >
