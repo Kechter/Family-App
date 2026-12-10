@@ -75,6 +75,7 @@ Deno.serve(async (req: Request) => {
     const goal = String(body?.goal ?? "Sprungkraft & Ganzkörper");
     const durationMinutes = Number(body?.durationMinutes ?? (mode === "daily_stretch" ? 10 : 45));
     const equipment = String(body?.equipment ?? "Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)");
+    const userFeeling = String(body?.userFeeling ?? "normal");
     const userNotes = String(body?.notes ?? "");
     const readiness = body?.readiness ?? null;
     const recentGarminActivities = Array.isArray(body?.recentGarminActivities)
@@ -82,6 +83,9 @@ Deno.serve(async (req: Request) => {
       : [];
     const garminStrengthHistory = Array.isArray(body?.garminStrengthHistory)
       ? body.garminStrengthHistory.slice(0, 8)
+      : [];
+    const stapleExerciseIds = Array.isArray(body?.stapleExerciseIds)
+      ? body.stapleExerciseIds
       : [];
     const recentSessions = Array.isArray(body?.recentSessions)
       ? body.recentSessions.slice(0, 5)
@@ -199,12 +203,11 @@ Deno.serve(async (req: Request) => {
     const systemPrompt = [
       "Du bist ein erfahrener Athletik- und Krafttrainer für einen Volleyballspieler.",
       "Erstelle einen perfekt auf den heutigen Tag abgestimmten Trainingsplan als striktes JSON.",
-      "Berücksichtige unbedingt:",
-      "- Garmin Training Readiness / Body Battery / Schlaf / HRV (bei niedriger Energie: weniger Sätze, Gelenkschutz/Mobility priorisieren, kein schweres ZNS-Volumen).",
-      "- Kürzliche Garmin-Aktivitäten (z. B. wenn gestern Volleyball oder ein hartes Training war, Beine/Schulter intelligent dosieren).",
-      "- WICHTIG: Wenn `garminStrengthHistory` Einträge mit echten Übungen, Wiederholungen und Gewichten (in kg) aus Garmin Connect enthält, nutze diese ZWINGEND als reale Kraft-Basis für realistische `startingWeightKg`-Werte und passende Übungsauswahl!",
-      "- Kürzliche Kraft-Sessions & Gewichte für sinnvolle Progression.",
-      "- Verwende AUSSCHLIESSLICH exerciseId-Werte aus der mitgelieferten Liste `availableExercises`!",
+      "Berücksichtige unbedingt diese 4 Regeln:",
+      "1. READINESS > BODY BATTERY: Der primäre Leitwert ist `garminReadiness.score` (Training Readiness 0–100) zusammen mit `userFeeling` (fit / normal / tired / exhausted). `bodyBattery` ist abends ganz normal niedrig (z. B. 25–40) und darf ALLEIN NIEMALS zu einem schwachen/reduzierten Workout führen, wenn Training Readiness (z. B. >= 60) und userFeeling ('fit'/'normal') gut sind!",
+      "2. STAMMÜBUNGEN BEIBEHALTEN: Bleibe zu mindestens 80% bei den bewährten Stammübungen des Athleten (`stapleExerciseIds` und `garminStrengthHistory`), statt ständig neue/exotische Übungen zu erfinden! Konsistente Übungen sind für saubere Progression entscheidend.",
+      "3. BELASTUNG & GEWICHTE STEUERN: Wenn `userFeeling` = 'exhausted' oder 'tired' oder Training Readiness < 50 ist, reduziere Sätze (z. B. 2 statt 3) oder leicht das Gewicht, statt das ganze Programm umzuwerfen. Nutze `garminStrengthHistory` & `recentGymSessions` für realistische `startingWeightKg`-Werte.",
+      "4. Verwende AUSSCHLIESSLICH exerciseId-Werte aus `availableExercises`!",
       "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
       JSON.stringify({
         coachSummary: "2-3 kurze Sätze auf Deutsch: warum der Plan heute genau so aufgebaut ist (inkl. Bezug auf Garmin-Energie & Belastung).",
@@ -232,10 +235,12 @@ Deno.serve(async (req: Request) => {
       goal,
       durationMinutes,
       equipment,
+      userFeeling,
       userNotes,
       garminReadiness: readiness,
       recentGarminActivities,
       garminStrengthHistory,
+      stapleExerciseIds,
       recentGymSessions: recentSessions,
       availableExercises,
     });

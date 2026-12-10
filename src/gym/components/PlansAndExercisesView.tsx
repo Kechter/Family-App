@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
+import { ExercisePreviewButton } from './ExercisePreviewButton';
 import { CATEGORY_LABELS_DE, MUSCLE_LABELS_DE } from '../data/defaultData';
 import { downloadTextFile, exportTemplateToTcx } from '../lib/gymLogic';
 import type {
@@ -295,28 +296,31 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
             {filteredExercises.map((ex) => (
               <div
                 key={ex.id}
-                className="rounded-2xl bg-surface border border-border p-3.5 flex items-start justify-between gap-2"
+                className="rounded-2xl bg-surface border border-border p-3.5 flex items-start justify-between gap-2.5"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-sm text-main">{ex.name}</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-alt border border-border text-muted">
-                      {CATEGORY_LABELS_DE[ex.category]}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {ex.primaryMuscles.map((m) => (
-                      <span
-                        key={m}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-brand-primary/10 text-brand-primary font-medium"
-                      >
-                        {MUSCLE_LABELS_DE[m]}
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <ExercisePreviewButton exercise={ex} />
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-sm text-main">{ex.name}</span>
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-alt border border-border text-muted">
+                        {CATEGORY_LABELS_DE[ex.category]}
                       </span>
-                    ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {ex.primaryMuscles.map((m) => (
+                        <span
+                          key={m}
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-brand-primary/10 text-brand-primary font-medium"
+                        >
+                          {MUSCLE_LABELS_DE[m]}
+                        </span>
+                      ))}
+                    </div>
+                    {ex.notes && (
+                      <p className="text-xs text-muted leading-snug">{ex.notes}</p>
+                    )}
                   </div>
-                  {ex.notes && (
-                    <p className="text-xs text-muted leading-snug">{ex.notes}</p>
-                  )}
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button

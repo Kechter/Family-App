@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
+import { ExercisePreviewButton } from './ExercisePreviewButton';
 import {
   computeExercisePRs,
   computeProgression,
@@ -355,21 +356,24 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({ onClose })
               key={`${entry.exerciseId}_${exIdx}`}
               className="rounded-2xl bg-surface border border-border p-4 shadow-xs space-y-3"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h3 className="font-bold text-sm text-main">
-                      {ex?.name ?? entry.exerciseId}
-                    </h3>
-                    {entry.supersetGroupHint && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-primary/10 text-brand-primary">
-                        Supersatz
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-muted mt-0.5">
-                    Ziel: {entry.targetSets}× {entry.targetRepsMin}–{entry.targetRepsMax} Reps
-                    {plateCue ? ` · ${plateCue}` : ''}
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <ExercisePreviewButton exercise={ex} fallbackName={entry.exerciseId} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h3 className="font-bold text-sm text-main">
+                        {ex?.name ?? entry.exerciseId}
+                      </h3>
+                      {entry.supersetGroupHint && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-primary/10 text-brand-primary">
+                          Supersatz
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-muted mt-0.5">
+                      Ziel: {entry.targetSets}× {entry.targetRepsMin}–{entry.targetRepsMax} Reps
+                      {plateCue ? ` · ${plateCue}` : ''}
+                    </div>
                   </div>
                 </div>
                 <button

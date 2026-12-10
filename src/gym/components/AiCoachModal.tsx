@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Loader2, Play, Save, Sparkles, X } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useGym } from '../context/GymContext';
+import { ExercisePreviewButton } from './ExercisePreviewButton';
 import type { DailyStretchRoutine, TemplateExercise, WorkoutTemplate } from '../types';
 
 export type AiCoachMode = 'workout' | 'daily_stretch';
@@ -28,6 +29,13 @@ const STRETCH_GOAL_PRESETS = [
   'Abends entspannen',
 ];
 
+const FEELING_OPTIONS = [
+  { key: 'fit', label: 'Topfit' },
+  { key: 'normal', label: 'Normal' },
+  { key: 'tired', label: 'Etwas müde' },
+  { key: 'exhausted', label: 'K.O. / Locker' },
+] as const;
+
 export const AiCoachModal: React.FC<AiCoachModalProps> = ({
   initialMode = 'workout',
   onClose,
@@ -44,6 +52,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
   const [equipment, setEquipment] = useState(
     'Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)',
   );
+  const [userFeeling, setUserFeeling] = useState<string>('normal');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,16 +120,26 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
           exerciseSets: a.exerciseSets,
         }));
 
+      const stapleExerciseIds = Array.from(
+        new Set(
+          state.templates
+            .filter((t) => t.weekGroup === 'inseason' || t.weekGroup === 'custom')
+            .flatMap((t) => t.exercises.map((e) => e.exerciseId)),
+        ),
+      );
+
       const { data, error: fnErr } = await client.functions.invoke('gym-ai-coach', {
         body: {
           mode,
           goal,
           durationMinutes,
           equipment,
+          userFeeling,
           notes,
           readiness: state.readiness,
           recentGarminActivities: garminActivities.slice(0, 10),
           garminStrengthHistory,
+          stapleExerciseIds,
           recentSessions,
           availableExercises,
         },
@@ -314,7 +333,29 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
               </div>
 
               <div className={mode === 'workout' ? 'grid grid-cols-2 gap-2.5' : ''}>
-                <label className="block text-xs text-muted space-y-1">
+                <div className="space-y-1.5">
+                <span className="text-xs font-bold text-main">
+                  Wie fühlst du dich heute?
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {FEELING_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setUserFeeling(opt.key)}
+                      className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
+                        userFeeling === opt.key
+                          ? 'bg-brand-primary text-white border-brand-primary'
+                          : 'bg-surface-alt text-muted border-border hover:text-main'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="block text-xs text-muted space-y-1">
                   <span className="font-semibold text-main">Dauer (Minuten)</span>
                   <select
                     value={durationMinutes}
@@ -358,6 +399,28 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                     </select>
                   </label>
                 )}
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-bold text-main">
+                  Wie fühlst du dich heute?
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {FEELING_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setUserFeeling(opt.key)}
+                      className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
+                        userFeeling === opt.key
+                          ? 'bg-brand-primary text-white border-brand-primary'
+                          : 'bg-surface-alt text-muted border-border hover:text-main'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <label className="block text-xs text-muted space-y-1">
@@ -415,11 +478,18 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 {workoutResult.template.exercises.map((te, idx) => (
                   <div
                     key={`${te.exerciseId}_${idx}`}
-                    className="rounded-xl bg-surface-alt border border-border/70 px-3 py-2 flex items-center justify-between text-xs"
+                    className="rounded-xl bg-surface-alt border border-border/70 px-2.5 py-2 flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="font-semibold text-main">
-                      {exMap.get(te.exerciseId)?.name ?? te.exerciseId}
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ExercisePreviewButton
+                        exercise={exMap.get(te.exerciseId)}
+                        fallbackName={te.exerciseId}
+                        size="sm"
+                      />
+                      <span className="font-semibold text-main truncate">
+                        {exMap.get(te.exerciseId)?.name ?? te.exerciseId}
+                      </span>
+                    </div>
                     <span className="text-muted flex-shrink-0">
                       {te.targetSets}× {te.targetRepsMin}–{te.targetRepsMax} ·{' '}
                       {te.startingWeightKg} kg
