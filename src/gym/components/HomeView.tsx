@@ -76,10 +76,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
   const workoutsThisWeek = useMemo(() => {
     const now = Date.now();
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-    return state.sessions.filter(
+    const gymCount = state.sessions.filter(
       (s) => now - new Date(s.date).getTime() <= sevenDaysMs,
     ).length;
-  }, [state.sessions]);
+    const garminCount = garminActivities.filter((a) => {
+      const t = new Date(a.startTime.replace(' ', 'T')).getTime();
+      return !Number.isNaN(t) && now - t <= sevenDaysMs;
+    }).length;
+    return { gymCount, garminCount, total: gymCount + garminCount };
+  }, [state.sessions, garminActivities]);
 
   const handleSaveReadiness = () => {
     setReadiness({
@@ -148,7 +153,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
             <div>
               <h2 className="font-bold text-sm text-main">Garmin Readiness</h2>
               <p className="text-xs text-muted">
-                {workoutsThisWeek} Workouts in den letzten 7 Tagen
+                {workoutsThisWeek.total} Trainings in 7 Tagen
+                {workoutsThisWeek.garminCount > 0
+                  ? ` (${workoutsThisWeek.garminCount} Garmin, ${workoutsThisWeek.gymCount} Gym)`
+                  : ''}
               </p>
             </div>
           </div>
