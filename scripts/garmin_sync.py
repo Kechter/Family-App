@@ -218,17 +218,17 @@ def supabase_request(
         return json.loads(raw) if raw else None
 
 
-def resolve_admin_user_id(supabase_url: str, service_key: str) -> str:
+def resolve_admin_user_ids(supabase_url: str, service_key: str) -> list[str]:
     explicit = os.environ.get("SUPABASE_ADMIN_USER_ID", "").strip()
     if explicit:
-        return explicit
+        return [explicit]
     rows = supabase_request(
-        f"{supabase_url}/rest/v1/profiles?select=id&role=eq.admin&limit=1",
+        f"{supabase_url}/rest/v1/profiles?select=id,username&role=eq.admin",
         service_key,
     )
     if not rows:
         raise RuntimeError("No admin profile found in public.profiles.")
-    return rows[0]["id"]
+    return [row["id"] for row in rows if row.get("id")]
 
 
 def main() -> int:
@@ -237,18 +237,20 @@ def main() -> int:
 
     client = create_garmin_client()
     snapshot = extract_snapshot(client)
-    user_id = resolve_admin_user_id(supabase_url, service_key)
+    user_ids = resolve_admin_user_ids(supabase_url, service_key)
 
-    payload = {"user_id": user_id, **snapshot}
-    supabase_request(
-        f"{supabase_url}/rest/v1/gym_garmin_sync?on_conflict=user_id",
-        service_key,
-        method="POST",
-        body=payload,
-        prefer="resolution=merge-duplicates",
-    )
+    for user_id in user_ids:
+        payload = {"user_id": user_id, **snapshot}
+        supabase_request(
+            f"{supabase_url}/rest/v1/gym_garmin_sync?on_conflict=user_id",
+            service_key,
+            method="POST",
+            body=payload,
+            prefer="resolution=merge-duplicates",
+        )
     print(
-        f"Garmin sync OK: readiness={snapshot['readiness_score']}, "
+        f"Garmin sync OK ({len(user_ids)} admin profile(s)): "
+        f"readiness={snapshot['readiness_score']}, "
         f"body_battery={snapshot['body_battery']}, "
         f"sleep={snapshot['sleep_score']}, "
         f"activities={len(snapshot['recent_activities'])}"
