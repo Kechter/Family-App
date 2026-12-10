@@ -101,6 +101,16 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
         muscles: ex.primaryMuscles,
       }));
 
+      const garminStrengthHistory = garminActivities
+        .filter((a) => a.type === 'strength_training' && a.exerciseSets && a.exerciseSets.length > 0)
+        .slice(0, 8)
+        .map((a) => ({
+          date: a.startTime.slice(0, 10),
+          name: a.name,
+          durationMinutes: a.durationMinutes,
+          exerciseSets: a.exerciseSets,
+        }));
+
       const { data, error: fnErr } = await client.functions.invoke('gym-ai-coach', {
         body: {
           mode,
@@ -109,7 +119,8 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
           equipment,
           notes,
           readiness: state.readiness,
-          recentGarminActivities: garminActivities.slice(0, 8),
+          recentGarminActivities: garminActivities.slice(0, 10),
+          garminStrengthHistory,
           recentSessions,
           availableExercises,
         },

@@ -107,6 +107,13 @@ export interface WorkoutSession {
   totalVolumeKg: number;
 }
 
+export interface GarminExerciseSet {
+  exerciseName: string;
+  category: string;
+  reps: number;
+  weightKg: number;
+}
+
 export interface GarminActivity {
   activityId: string;
   name: string;
@@ -116,6 +123,7 @@ export interface GarminActivity {
   calories: number;
   avgHr?: number | null;
   trainingLoad?: number | null;
+  exerciseSets?: GarminExerciseSet[];
 }
 
 export interface GarminReadinessData {

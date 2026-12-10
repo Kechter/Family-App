@@ -78,7 +78,10 @@ Deno.serve(async (req: Request) => {
     const userNotes = String(body?.notes ?? "");
     const readiness = body?.readiness ?? null;
     const recentGarminActivities = Array.isArray(body?.recentGarminActivities)
-      ? body.recentGarminActivities.slice(0, 8)
+      ? body.recentGarminActivities.slice(0, 10)
+      : [];
+    const garminStrengthHistory = Array.isArray(body?.garminStrengthHistory)
+      ? body.garminStrengthHistory.slice(0, 8)
       : [];
     const recentSessions = Array.isArray(body?.recentSessions)
       ? body.recentSessions.slice(0, 5)
@@ -179,6 +182,7 @@ Deno.serve(async (req: Request) => {
       "Berücksichtige unbedingt:",
       "- Garmin Training Readiness / Body Battery / Schlaf / HRV (bei niedriger Energie: weniger Sätze, Gelenkschutz/Mobility priorisieren, kein schweres ZNS-Volumen).",
       "- Kürzliche Garmin-Aktivitäten (z. B. wenn gestern Volleyball oder ein hartes Training war, Beine/Schulter intelligent dosieren).",
+      "- WICHTIG: Wenn `garminStrengthHistory` Einträge mit echten Übungen, Wiederholungen und Gewichten (in kg) aus Garmin Connect enthält, nutze diese ZWINGEND als reale Kraft-Basis für realistische `startingWeightKg`-Werte und passende Übungsauswahl!",
       "- Kürzliche Kraft-Sessions & Gewichte für sinnvolle Progression.",
       "- Verwende AUSSCHLIESSLICH exerciseId-Werte aus der mitgelieferten Liste `availableExercises`!",
       "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
@@ -211,6 +215,7 @@ Deno.serve(async (req: Request) => {
       userNotes,
       garminReadiness: readiness,
       recentGarminActivities,
+      garminStrengthHistory,
       recentGymSessions: recentSessions,
       availableExercises,
     });

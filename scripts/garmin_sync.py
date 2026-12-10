@@ -163,22 +163,55 @@ def extract_snapshot(client: Garmin) -> dict[str, Any]:
             start_gmt = act.get("startTimeGMT") or act.get("startTimeLocal") or ""
             act_type = (act.get("activityType") or {}).get("typeKey") or "other"
             duration_sec = act.get("duration") or 0
-            recent_activities.append(
-                {
-                    "activityId": str(act.get("activityId", "")),
-                    "name": act.get("activityName") or act_type,
-                    "type": act_type,
-                    "startTime": act.get("startTimeLocal") or start_gmt,
-                    "durationMinutes": max(1, int(round(duration_sec / 60))) if duration_sec else 0,
-                    "calories": int(act.get("calories") or 0),
-                    "avgHr": int(act.get("averageHR")) if act.get("averageHR") else None,
-                    "trainingLoad": (
-                        round(float(act["activityTrainingLoad"]), 1)
-                        if act.get("activityTrainingLoad") is not None
-                        else None
-                    ),
-                }
-            )
+            act_id = str(act.get("activityId", ""))
+            entry: dict[str, Any] = {
+                "activityId": act_id,
+                "name": act.get("activityName") or act_type,
+                "type": act_type,
+                "startTime": act.get("startTimeLocal") or start_gmt,
+                "durationMinutes": max(1, int(round(duration_sec / 60))) if duration_sec else 0,
+                "calories": int(act.get("calories") or 0),
+                "avgHr": int(act.get("averageHR")) if act.get("averageHR") else None,
+                "trainingLoad": (
+                    round(float(act["activityTrainingLoad"]), 1)
+                    if act.get("activityTrainingLoad") is not None
+                    else None
+                ),
+            }
+
+            # For strength training activities, fetch recorded exercises, reps & weights
+            if act_type == "strength_training" and act_id:
+                ex_sets_raw = safe_call(client.get_activity_exercise_sets, act_id) or {}
+                raw_sets = ex_sets_raw.get("exerciseSets") if isinstance(ex_sets_raw, dict) else []
+                parsed_sets: list[dict[str, Any]] = []
+                for s in raw_sets or []:
+                    if not isinstance(s, dict) or s.get("setType") != "ACTIVE":
+                        continue
+                    ex_list = s.get("exercises") or []
+                    top_ex = ex_list[0] if ex_list and isinstance(ex_list[0], dict) else {}
+                    cat = str(top_ex.get("category") or "UNKNOWN")
+                    ex_name = str(top_ex.get("name") or cat).replace("_", " ").title()
+                    weight_raw = s.get("weight")
+                    # Garmin returns weight in grams (e.g. 60000.0 for 60 kg)
+                    weight_kg = (
+                        round(float(weight_raw) / 1000.0, 1)
+                        if isinstance(weight_raw, (int, float)) and weight_raw > 0
+                        else 0.0
+                    )
+                    reps = int(s.get("repetitionCount") or 0)
+                    if reps > 0 or weight_kg > 0:
+                        parsed_sets.append(
+                            {
+                                "exerciseName": ex_name,
+                                "category": cat,
+                                "reps": reps,
+                                "weightKg": weight_kg,
+                            }
+                        )
+                if parsed_sets:
+                    entry["exerciseSets"] = parsed_sets
+
+            recent_activities.append(entry)
         if len(batch) < batch_size:
             break
 

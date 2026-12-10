@@ -12,6 +12,7 @@ interface DayEntry {
   kind: 'gym' | 'garmin';
   title: string;
   subtitle: string;
+  details?: string[];
 }
 
 const WEEKDAYS_DE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -52,11 +53,24 @@ export const TrainingCalendar: React.FC<TrainingCalendarProps> = ({
     }
 
     for (const a of garminActivities) {
+      let details: string[] | undefined;
+      if (a.exerciseSets && a.exerciseSets.length > 0) {
+        const grouped = new Map<string, string[]>();
+        for (const s of a.exerciseSets) {
+          const list = grouped.get(s.exerciseName) ?? [];
+          list.push(`${s.weightKg}kg×${s.reps}`);
+          grouped.set(s.exerciseName, list);
+        }
+        details = Array.from(grouped.entries()).map(
+          ([name, sets]) => `${name}: ${sets.join(', ')}`,
+        );
+      }
       add(toDateKey(a.startTime), {
         id: `garmin_${a.activityId}`,
         kind: 'garmin',
         title: a.name,
         subtitle: `${a.durationMinutes} min${a.avgHr ? ` · Ø ${a.avgHr} bpm` : ''}${a.calories ? ` · ${a.calories} kcal` : ''}`,
+        details,
       });
     }
     return map;
@@ -238,11 +252,20 @@ export const TrainingCalendar: React.FC<TrainingCalendarProps> = ({
                     <Watch className="w-3.5 h-3.5" />
                   )}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-xs font-semibold text-main truncate">
                     {entry.title}
                   </div>
                   <div className="text-[11px] text-muted">{entry.subtitle}</div>
+                  {entry.details && entry.details.length > 0 && (
+                    <div className="mt-1.5 space-y-0.5 text-[11px] text-muted border-t border-border/50 pt-1">
+                      {entry.details.map((line, i) => (
+                        <div key={i} className="truncate">
+                          • {line}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
