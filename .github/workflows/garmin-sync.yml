@@ -1,0 +1,32 @@
+name: Garmin Connect Sync
+
+on:
+  schedule:
+    # Sync every 3 hours (UTC)
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-garmin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install garminconnect
+        run: pip install --quiet garminconnect
+
+      - name: Run Garmin -> Supabase sync
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          GARMIN_TOKENSTORE_B64: ${{ secrets.GARMIN_TOKENSTORE_B64 }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ADMIN_USER_ID: ${{ secrets.SUPABASE_ADMIN_USER_ID }}
+        run: python scripts/garmin_sync.py
