@@ -1,0 +1,141 @@
+export type ExerciseCategory = 'strength' | 'jointArmor' | 'mobility';
+
+export type MuscleGroup =
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'ankle'
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'core'
+  | 'fullBody';
+
+export type ReadinessZone = 'peak' | 'ready' | 'moderate' | 'low' | 'rest';
+
+export type ProgressionAction =
+  | 'increaseWeight'
+  | 'increaseReps'
+  | 'maintainCurrent'
+  | 'decreaseWeight';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  category: ExerciseCategory;
+  primaryMuscles: MuscleGroup[];
+  secondaryMuscles: MuscleGroup[];
+  isUnilateral: boolean;
+  requiresDumbbell: boolean;
+  notes: string;
+  mobilityPairIds?: string[];
+  isDefault: boolean;
+}
+
+export interface TemplateExercise {
+  exerciseId: string;
+  targetSets: number;
+  targetRepsMin: number;
+  targetRepsMax: number;
+  startingWeightKg: number;
+  tempoCode?: string;
+  orderIndex: number;
+  supersetGroupHint?: string;
+}
+
+export type TemplateFocusArea = 'fullbody' | 'jump' | 'shoulder' | 'knee' | 'custom';
+
+export interface WorkoutTemplate {
+  id: string;
+  name: string;
+  description: string;
+  focusArea: TemplateFocusArea;
+  weekGroup: 'inseason' | 'weekA' | 'weekB' | 'custom';
+  isDefault: boolean;
+  warmUpMobilityIds: string[];
+  cooldownMobilityIds: string[];
+  exercises: TemplateExercise[];
+}
+
+export interface WorkoutSet {
+  id: string;
+  exerciseId: string;
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  rpe?: number;
+  completed: boolean;
+  completedAt?: string;
+}
+
+export interface ActiveExerciseEntry {
+  exerciseId: string;
+  targetSets: number;
+  targetRepsMin: number;
+  targetRepsMax: number;
+  tempoCode?: string;
+  supersetGroupHint?: string;
+  sets: WorkoutSet[];
+}
+
+export interface ActiveWorkout {
+  id: string;
+  templateId?: string;
+  templateName: string;
+  startedAt: string;
+  readinessZone?: ReadinessZone;
+  warmUpMobilityIds: string[];
+  cooldownMobilityIds: string[];
+  completedMobilityIds: string[];
+  exercises: ActiveExerciseEntry[];
+  notes: string;
+}
+
+export interface WorkoutSession {
+  id: string;
+  templateId?: string;
+  templateName: string;
+  date: string;
+  durationSeconds: number;
+  readinessScore?: number;
+  readinessZone?: ReadinessZone;
+  sets: WorkoutSet[];
+  notes: string;
+  totalVolumeKg: number;
+}
+
+export interface GarminReadinessData {
+  score: number; // 0..100
+  bodyBattery?: number; // 0..100
+  sleepScore?: number; // 0..100
+  hrvStatus?: 'balanced' | 'unbalanced' | 'low' | 'poor';
+  updatedAt: string;
+}
+
+export interface ProgressionRecommendation {
+  action: ProgressionAction;
+  prescribedWeightKg: number;
+  prescribedReps: number;
+  prescribedSets: number;
+  reasoning: string;
+}
+
+export interface GymPreferences {
+  defaultRestSeconds: number;
+  soundEnabled: boolean;
+  showRpe: boolean;
+}
+
+export interface GymState {
+  version: number;
+  updatedAt: string;
+  exercises: Exercise[];
+  templates: WorkoutTemplate[];
+  sessions: WorkoutSession[];
+  activeWorkout: ActiveWorkout | null;
+  readiness: GarminReadinessData | null;
+  preferences: GymPreferences;
+}

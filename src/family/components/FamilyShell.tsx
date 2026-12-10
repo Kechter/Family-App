@@ -2,7 +2,7 @@ import React from 'react';
 import { useFamily } from '../FamilyContext';
 import { UiAvatar, UiBadge, UiButton } from '../ui';
 
-export type AppRoute = 'login' | 'wichteln' | 'calendar' | 'profile' | 'lernen';
+export type AppRoute = 'login' | 'wichteln' | 'calendar' | 'profile' | 'lernen' | 'gym';
 export type FamilyRoute = Exclude<AppRoute, 'login'>;
 
 export interface FamilyShellProps {
@@ -18,7 +18,7 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
 }) => {
   const { currentUser, isDemoMode, signOut } = useFamily();
   const isAdmin = currentUser?.role === 'admin';
-  const isLernen = route === 'lernen';
+  const isFullScreenModule = route === 'lernen' || route === 'gym';
 
   const handleLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -39,7 +39,7 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
       {isDemoMode && (
         <div
           className={`${
-            isLernen ? 'hidden md:flex' : 'flex'
+            isFullScreenModule ? 'hidden md:flex' : 'flex'
           } bg-brand-accent/15 border-b border-brand-accent/30 text-main text-xs py-1.5 px-4 text-center font-medium items-center justify-center gap-2`}
         >
           <span className="inline-block w-2 h-2 rounded-full bg-brand-accent animate-pulse" />
@@ -49,10 +49,10 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
         </div>
       )}
 
-      {/* Top Header (hidden on mobile during /lernen so FlashNotes gets full 100dvh) */}
+      {/* Top Header (hidden on mobile during /lernen and /gym for full 100dvh) */}
       <header
         className={
-          isLernen
+          isFullScreenModule
             ? 'app-header shadow-xs hidden md:block'
             : 'app-header shadow-xs'
         }
@@ -154,29 +154,54 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
             </a>
 
             {isAdmin && (
-              <a
-                href="#/lernen"
-                onClick={(e) => handleLinkClick(e, 'lernen')}
-                className={`nav-pill ${
-                  route === 'lernen' ? 'nav-pill-active' : ''
-                }`.trim()}
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
+              <>
+                <a
+                  href="#/lernen"
+                  onClick={(e) => handleLinkClick(e, 'lernen')}
+                  className={`nav-pill ${
+                    route === 'lernen' ? 'nav-pill-active' : ''
+                  }`.trim()}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"
-                  />
-                </svg>
-                Lernen
-              </a>
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"
+                    />
+                  </svg>
+                  Lernen
+                </a>
+                <a
+                  href="#/gym"
+                  onClick={(e) => handleLinkClick(e, 'gym')}
+                  className={`nav-pill ${
+                    route === 'gym' ? 'nav-pill-active' : ''
+                  }`.trim()}
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"
+                    />
+                  </svg>
+                  Gym
+                </a>
+              </>
             )}
           </nav>
 
@@ -238,7 +263,7 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
       {/* Main Content Area */}
       <main
         className={
-          isLernen
+          isFullScreenModule
             ? 'w-full flex-1 min-h-0 h-[100dvh] md:h-[calc(100dvh-4rem)] overflow-hidden'
             : 'max-w-5xl mx-auto px-3 sm:px-4 pt-4 sm:pt-5 pb-28 md:pb-10 w-full flex-1'
         }
@@ -246,11 +271,11 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
         {children}
       </main>
 
-      {/* Mobile Fixed Bottom Navigation Bar (hidden on /lernen) */}
-      {!isLernen && (
+      {/* Mobile Fixed Bottom Navigation Bar (hidden on /lernen and /gym) */}
+      {!isFullScreenModule && (
         <nav
           className={`mobile-nav px-2 py-1.5 grid items-center shadow-lg ${
-            isAdmin ? 'grid-cols-4' : 'grid-cols-3'
+            isAdmin ? 'grid-cols-5' : 'grid-cols-3'
           }`}
         >
           <a
@@ -326,27 +351,50 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
           </a>
 
           {isAdmin && (
-            <a
-              href="#/lernen"
-              onClick={(e) => handleLinkClick(e, 'lernen')}
-              className="mobile-tab"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
+            <>
+              <a
+                href="#/lernen"
+                onClick={(e) => handleLinkClick(e, 'lernen')}
+                className="mobile-tab"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"
-                />
-              </svg>
-              <span>Lernen</span>
-            </a>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"
+                  />
+                </svg>
+                <span>Lernen</span>
+              </a>
+              <a
+                href="#/gym"
+                onClick={(e) => handleLinkClick(e, 'gym')}
+                className="mobile-tab"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"
+                  />
+                </svg>
+                <span>Gym</span>
+              </a>
+            </>
           )}
         </nav>
       )}

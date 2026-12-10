@@ -712,3 +712,67 @@ create policy "fn_user_settings_delete_admin_own" on public.fn_user_settings
       where p.id = (select auth.uid()) and p.role = 'admin'
     )
   );
+
+-- -----------------------------------------------------------------------------
+-- 10. Table: public.gym_user_state
+-- Admin-only Gym / VolleyForge training state (exercises, templates, sessions,
+-- readiness, preferences) stored as JSONB for fast cross-device cloud sync.
+-- -----------------------------------------------------------------------------
+create table if not exists public.gym_user_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  state jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.gym_user_state enable row level security;
+
+drop policy if exists "gym_user_state_select_admin_own" on public.gym_user_state;
+create policy "gym_user_state_select_admin_own" on public.gym_user_state
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "gym_user_state_insert_admin_own" on public.gym_user_state;
+create policy "gym_user_state_insert_admin_own" on public.gym_user_state
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "gym_user_state_update_admin_own" on public.gym_user_state;
+create policy "gym_user_state_update_admin_own" on public.gym_user_state
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "gym_user_state_delete_admin_own" on public.gym_user_state;
+create policy "gym_user_state_delete_admin_own" on public.gym_user_state
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );

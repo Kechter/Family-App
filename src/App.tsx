@@ -6,6 +6,7 @@ import { WichtelnPage } from './family/pages/WichtelnPage';
 import { CalendarPage } from './family/pages/CalendarPage';
 import { ProfilePage } from './family/pages/ProfilePage';
 import { FlashNotesApp } from './flashnotes/FlashNotesApp';
+import { GymApp } from './gym/GymApp';
 
 function parseHashRoute(): AppRoute {
   if (typeof window === 'undefined') return 'wichteln';
@@ -14,6 +15,7 @@ function parseHashRoute(): AppRoute {
   if (raw === 'calendar') return 'calendar';
   if (raw === 'profile') return 'profile';
   if (raw === 'lernen') return 'lernen';
+  if (raw === 'gym') return 'gym';
   return 'wichteln';
 }
 
@@ -48,7 +50,11 @@ const RouterView: React.FC = () => {
       navigate('wichteln');
       return;
     }
-    if (currentUser && route === 'lernen' && currentUser.role !== 'admin') {
+    if (
+      currentUser &&
+      (route === 'lernen' || route === 'gym') &&
+      currentUser.role !== 'admin'
+    ) {
       navigate('wichteln');
     }
   }, [currentUser, loadingAuth, route, navigate]);
@@ -69,7 +75,9 @@ const RouterView: React.FC = () => {
   }
 
   const effectiveRoute =
-    route === 'lernen' && currentUser.role !== 'admin' ? 'wichteln' : route;
+    (route === 'lernen' || route === 'gym') && currentUser.role !== 'admin'
+      ? 'wichteln'
+      : route;
 
   return (
     <FamilyShell route={effectiveRoute} onNavigate={navigate}>
@@ -78,6 +86,9 @@ const RouterView: React.FC = () => {
       {effectiveRoute === 'profile' && <ProfilePage />}
       {effectiveRoute === 'lernen' && currentUser.role === 'admin' && (
         <FlashNotesApp onBackToFamily={() => navigate('wichteln')} />
+      )}
+      {effectiveRoute === 'gym' && currentUser.role === 'admin' && (
+        <GymApp onBackToFamily={() => navigate('wichteln')} />
       )}
     </FamilyShell>
   );
