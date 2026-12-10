@@ -1,0 +1,25 @@
+{
+  "name": "FlashNotes",
+  "short_name": "FlashNotes",
+  "description": "Mobile-first RemNote-Klon: Vorlesungsnotizen, Karteikarten und unbegrenztes Lernen mit FSRS.",
+  "start_url": "./flashnotes.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./flashnotes-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./flashnotes-icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
