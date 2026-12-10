@@ -9,7 +9,7 @@ export type StudyMode =
   | 'new_ordered'
   | 'hard_only';
 
-export type AppTab = 'notes' | 'study' | 'import' | 'settings';
+export type AppTab = 'notes' | 'study' | 'exam' | 'import' | 'settings';
 
 export type CardKind = 'forward' | 'backward' | 'cloze' | 'multiline';
 

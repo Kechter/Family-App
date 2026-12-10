@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell';
 import { OutlinerEditor } from './components/OutlinerEditor';
 import { StudyLauncher } from './components/StudyLauncher';
 import { StudySession } from './components/StudySession';
+import { ExamView } from './components/ExamView';
 import { ImportExportView } from './components/ImportExportView';
 import { SettingsView } from './components/SettingsView';
 
@@ -23,6 +24,7 @@ const FlashNotesInner: React.FC<FlashNotesInnerProps> = ({
       {activeTab === 'notes' && <OutlinerEditor />}
       {activeTab === 'study' &&
         (activeStudyConfig ? <StudySession /> : <StudyLauncher />)}
+      {activeTab === 'exam' && <ExamView />}
       {activeTab === 'import' && <ImportExportView />}
       {activeTab === 'settings' && <SettingsView />}
     </AppShell>
