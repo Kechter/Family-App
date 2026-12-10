@@ -92,78 +92,46 @@ Deno.serve(async (req: Request) => {
     const todayIso = new Date().toISOString().slice(0, 10);
 
     const modelsToTry = [
-      "gemini-3.8-flash",
       "gemini-3.6-flash",
-      "gemini-3.5-flash-lite",
       "gemini-3.1-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
     ];
-
-    async function discoverFlashModels(): Promise<string[]> {
-      try {
-        const listRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(geminiApiKey)}`,
-        );
-        if (!listRes.ok) return [];
-        const listJson = await listRes.json();
-        const models = Array.isArray(listJson?.models) ? listJson.models : [];
-        return models
-          .filter(
-            (m: { name?: string; supportedGenerationMethods?: string[] }) =>
-              typeof m?.name === "string" &&
-              m.name.includes("flash") &&
-              Array.isArray(m.supportedGenerationMethods) &&
-              m.supportedGenerationMethods.includes("generateContent"),
-          )
-          .map((m: { name: string }) => m.name.replace(/^models\//, ""))
-          .reverse();
-      } catch {
-        return [];
-      }
-    }
 
     async function callGemini(promptText: string, temperature: number): Promise<{ text?: string; error?: string }> {
       let lastError = "Unbekannter Gemini-Fehler";
-      const tried = new Set<string>();
-      const queue = [...modelsToTry];
-      let discovered = false;
 
-      while (queue.length > 0) {
-        const model = queue.shift()!;
-        if (tried.has(model)) continue;
-        tried.add(model);
-
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: promptText }] }],
-            generationConfig: {
-              temperature,
-              responseMimeType: "application/json",
-            },
-          }),
-        });
-        if (res.ok) {
-          const json = await res.json();
-          const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-          if (txt) return { text: txt };
-          lastError = `Leere Antwort von ${model}`;
-          continue;
-        }
-        const errBody = await res.text();
-        console.error(`[gym-ai-coach] ${model} failed (${res.status}): ${errBody.slice(0, 800)}`);
-        lastError = `Gemini (${model}, HTTP ${res.status}): ${errBody.slice(0, 1200)}`;
-        if (res.status === 404 && !discovered) {
-          discovered = true;
-          const extra = await discoverFlashModels();
-          for (const m of extra) {
-            if (!tried.has(m)) queue.push(m);
+      for (const model of modelsToTry) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(18000),
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: promptText }] }],
+              generationConfig: {
+                temperature,
+                responseMimeType: "application/json",
+              },
+            }),
+          });
+          if (res.ok) {
+            const json = await res.json();
+            const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+            if (txt) return { text: txt };
+            lastError = `Leere Antwort von ${model}`;
+            continue;
           }
-          continue;
-        }
-        if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
-          break;
+          const errBody = await res.text();
+          console.error(`[gym-ai-coach] ${model} failed (${res.status}): ${errBody.slice(0, 400)}`);
+          lastError = `Gemini (${model}, HTTP ${res.status}): ${errBody.slice(0, 600)}`;
+          if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
+            break;
+          }
+        } catch (fetchErr) {
+          console.error(`[gym-ai-coach] ${model} timeout/error:`, fetchErr);
+          lastError = `Gemini (${model}): Zeitüberschreitung – nächstes Modell wird probiert.`;
         }
       }
       return { error: lastError };

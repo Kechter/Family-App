@@ -72,10 +72,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const modelsToTry = [
-      "gemini-3.8-flash",
       "gemini-3.6-flash",
-      "gemini-3.5-flash-lite",
       "gemini-3.1-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
     ];
 
     const prompt = [
@@ -110,32 +110,38 @@ Deno.serve(async (req: Request) => {
 
     let lastError = "Unbekannter Gemini-Fehler";
     for (const model of modelsToTry) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-        if (rawText) {
-          const parsed = JSON.parse(rawText);
-          return jsonResponse({ grading: parsed });
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(25000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+            },
+          }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          if (rawText) {
+            const parsed = JSON.parse(rawText);
+            return jsonResponse({ grading: parsed });
+          }
+        } else {
+          const errBody = await res.text();
+          console.error(`[exam-grader] ${model} failed (${res.status}): ${errBody.slice(0, 500)}`);
+          lastError = `Gemini (${model}, HTTP ${res.status}): ${errBody.slice(0, 500)}`;
+          if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
+            break;
+          }
         }
-      } else {
-        const errBody = await res.text();
-        console.error(`[exam-grader] ${model} failed (${res.status}): ${errBody.slice(0, 500)}`);
-        lastError = `Gemini (${model}, HTTP ${res.status}): ${errBody.slice(0, 500)}`;
-        if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
-          break;
-        }
+      } catch (fetchErr) {
+        console.error(`[exam-grader] ${model} timeout/error:`, fetchErr);
+        lastError = `Gemini (${model}): Zeitüberschreitung.`;
       }
     }
 
