@@ -26,6 +26,7 @@ import {
 import type {
   ActiveExerciseEntry,
   ActiveWorkout,
+  DailyStretchRoutine,
   Exercise,
   GarminActivity,
   GarminReadinessData,
@@ -70,6 +71,8 @@ interface GymContextValue {
   saveExercise: (exercise: Exercise) => void;
   deleteExercise: (exerciseId: string) => void;
   deleteSession: (sessionId: string) => void;
+  setDailyStretch: (routine: DailyStretchRoutine) => void;
+  toggleDailyStretchItem: (itemId: string) => void;
   updatePreferences: (patch: Partial<GymPreferences>) => void;
   syncNow: () => Promise<void>;
   importStateJson: (jsonText: string) => { ok: boolean; error?: string };
@@ -603,6 +606,38 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [commitState],
   );
 
+  const setDailyStretch = useCallback(
+    (routine: DailyStretchRoutine) => {
+      commitState((prev) => ({ ...prev, dailyStretch: routine }));
+    },
+    [commitState],
+  );
+
+  const toggleDailyStretchItem = useCallback(
+    (itemId: string) => {
+      commitState((prev) => {
+        if (!prev.dailyStretch) return prev;
+        const exists = prev.dailyStretch.completedIds.includes(itemId);
+        const completedIds = exists
+          ? prev.dailyStretch.completedIds.filter((id) => id !== itemId)
+          : [...prev.dailyStretch.completedIds, itemId];
+        const allDone =
+          prev.dailyStretch.items.length > 0 &&
+          completedIds.length >= prev.dailyStretch.items.length;
+        const dateKey = prev.dailyStretch.date;
+        const stretchCompletedDates = allDone
+          ? Array.from(new Set([dateKey, ...prev.stretchCompletedDates]))
+          : prev.stretchCompletedDates;
+        return {
+          ...prev,
+          dailyStretch: { ...prev.dailyStretch, completedIds },
+          stretchCompletedDates,
+        };
+      });
+    },
+    [commitState],
+  );
+
   const updatePreferences = useCallback(
     (patch: Partial<GymPreferences>) => {
       commitState((prev) => ({
@@ -691,6 +726,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveExercise,
       deleteExercise,
       deleteSession,
+      setDailyStretch,
+      toggleDailyStretchItem,
       updatePreferences,
       syncNow,
       importStateJson,
@@ -727,6 +764,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveExercise,
       deleteExercise,
       deleteSession,
+      setDailyStretch,
+      toggleDailyStretchItem,
       updatePreferences,
       syncNow,
       importStateJson,

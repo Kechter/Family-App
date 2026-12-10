@@ -152,6 +152,24 @@ export interface GymPreferences {
   showRpe: boolean;
 }
 
+export interface DailyStretchItem {
+  id: string;
+  name: string;
+  focusArea: string;
+  durationSeconds: number;
+  perSide: boolean;
+  howTo: string;
+}
+
+export interface DailyStretchRoutine {
+  date: string; // YYYY-MM-DD
+  title: string;
+  coachNote: string;
+  totalMinutes: number;
+  items: DailyStretchItem[];
+  completedIds: string[];
+}
+
 export interface GymState {
   version: number;
   updatedAt: string;
@@ -160,5 +178,7 @@ export interface GymState {
   sessions: WorkoutSession[];
   activeWorkout: ActiveWorkout | null;
   readiness: GarminReadinessData | null;
+  dailyStretch: DailyStretchRoutine | null;
+  stretchCompletedDates: string[];
   preferences: GymPreferences;
 }

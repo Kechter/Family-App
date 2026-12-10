@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
+  Check,
   ChevronRight,
   Download,
   Dumbbell,
   Flame,
+  HeartPulse,
   Play,
   Plus,
   RefreshCw,
@@ -13,7 +15,7 @@ import {
   Watch,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
-import { AiCoachModal } from './AiCoachModal';
+import { AiCoachModal, type AiCoachMode } from './AiCoachModal';
 import {
   adaptTemplateForReadiness,
   downloadTextFile,
@@ -42,13 +44,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
     refreshGarminSync,
     setReadiness,
     clearReadiness,
+    toggleDailyStretchItem,
     startWorkoutFromTemplate,
     startFreeWorkout,
   } = useGym();
 
   const [selectedGroup, setSelectedGroup] = useState<WorkoutTemplate['weekGroup']>('inseason');
   const [editingReadiness, setEditingReadiness] = useState(false);
-  const [showAiCoach, setShowAiCoach] = useState(false);
+  const [aiCoachMode, setAiCoachMode] = useState<AiCoachMode | null>(null);
   const [refreshingGarmin, setRefreshingGarmin] = useState(false);
 
   const freshReadiness = isReadinessFresh(state.readiness) ? state.readiness : null;
@@ -356,6 +359,116 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
         </section>
       )}
 
+      {/* Daily AI Stretching Card */}
+      {(() => {
+        const todayKey = new Date().toISOString().slice(0, 10);
+        const todayStretch =
+          state.dailyStretch && state.dailyStretch.date === todayKey
+            ? state.dailyStretch
+            : null;
+        const doneCount = todayStretch?.completedIds.length ?? 0;
+        const totalCount = todayStretch?.items.length ?? 0;
+        const allDone = totalCount > 0 && doneCount >= totalCount;
+
+        return (
+          <section className="rounded-2xl bg-surface border border-border p-4 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                  <HeartPulse className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="font-bold text-sm text-main truncate">
+                      Tägliches Dehnen
+                    </h2>
+                    {state.stretchCompletedDates.length > 0 && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
+                        {state.stretchCompletedDates.length} Tage
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted truncate">
+                    {todayStretch
+                      ? `${todayStretch.title} · ${doneCount}/${totalCount} erledigt`
+                      : 'Jeden Tag frisch & gesund für Volleyball + Alltag'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiCoachMode('daily_stretch')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/25 transition-colors flex-shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {todayStretch ? 'Neu' : 'Erstellen'}
+              </button>
+            </div>
+
+            {todayStretch && (
+              <div className="space-y-2 pt-1">
+                {todayStretch.coachNote && (
+                  <p className="text-xs text-muted bg-surface-alt/80 border border-border/60 rounded-xl px-3 py-2 leading-snug">
+                    {todayStretch.coachNote}
+                  </p>
+                )}
+                <div className="space-y-1.5">
+                  {todayStretch.items.map((item) => {
+                    const checked = todayStretch.completedIds.includes(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => toggleDailyStretchItem(item.id)}
+                        className={`w-full text-left rounded-xl p-2.5 border flex items-start gap-2.5 transition-colors ${
+                          checked
+                            ? 'bg-emerald-500/10 border-emerald-500/30'
+                            : 'bg-surface-alt/60 border-border/70'
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 w-5 h-5 rounded-md flex items-center justify-center border flex-shrink-0 ${
+                            checked
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-surface border-border'
+                          }`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className={`font-semibold ${
+                                checked ? 'line-through text-muted' : 'text-main'
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+                            <span className="text-[10px] font-semibold text-muted flex-shrink-0">
+                              {item.durationSeconds}s{item.perSide ? '/Seite' : ''}
+                            </span>
+                          </div>
+                          {!checked && item.howTo && (
+                            <p className="text-[11px] text-muted mt-0.5 leading-snug">
+                              {item.howTo}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {allDone && (
+                  <div className="text-xs font-bold text-emerald-700 text-center pt-1">
+                    Stark! Heutige Dehn-Routine komplett erledigt.
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
       {/* Workout Quick-Start Section */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -366,7 +479,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setShowAiCoach(true)}
+              onClick={() => setAiCoachMode('workout')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-primary/15 text-brand-primary hover:bg-brand-primary/25 transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -465,9 +578,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
         </div>
       </section>
 
-      {showAiCoach && (
+      {aiCoachMode && (
         <AiCoachModal
-          onClose={() => setShowAiCoach(false)}
+          initialMode={aiCoachMode}
+          onClose={() => setAiCoachMode(null)}
           onStartGenerated={(tpl) => {
             startWorkoutFromTemplate(tpl, false);
             onOpenActiveWorkout();

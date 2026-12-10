@@ -71,8 +71,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
+    const mode = String(body?.mode ?? "workout");
     const goal = String(body?.goal ?? "Sprungkraft & Ganzkörper");
-    const durationMinutes = Number(body?.durationMinutes ?? 45);
+    const durationMinutes = Number(body?.durationMinutes ?? (mode === "daily_stretch" ? 10 : 45));
     const equipment = String(body?.equipment ?? "Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)");
     const userNotes = String(body?.notes ?? "");
     const readiness = body?.readiness ?? null;
@@ -85,6 +86,92 @@ Deno.serve(async (req: Request) => {
     const availableExercises = Array.isArray(body?.availableExercises)
       ? body.availableExercises
       : [];
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    const geminiUrl =
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+
+    if (mode === "daily_stretch") {
+      const stretchPrompt = [
+        "Du bist ein freundlicher Athletik- und Mobility-Coach für einen Volleyballspieler, der sich jeden Tag einfach & gesund dehnen möchte.",
+        "Erstelle eine FRISCHE, abwechslungsreiche tägliche Dehn-Routine (einfach ohne Geräte auf der Matte machbar) als striktes JSON.",
+        "Berücksichtige unbedingt:",
+        "- Das heutige Datum (variiere die Übungen täglich, damit es frisch bleibt).",
+        "- Garmin-Energielevel (Body Battery, Readiness, Schlaf, HRV) – bei Müdigkeit sanfter & entspannender.",
+        "- Kürzliche Garmin-Aktivitäten (z. B. nach Volleyball besonders Schulter/BWS, Hüftbeuger, Knie/Quads, Waden/Achillessehne & unterer Rücken).",
+        "- Einfache, gesunde Alltags-Dehnungen mit sehr kurzen, klaren deutschen Anleitungen (1–2 Sätze).",
+        "- Erstelle 5 bis 7 Übungen passend zur gewünschten Dauer.",
+        "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+        JSON.stringify({
+          title: "Kurzer Titel für heute (z. B. 'Frische Volleyball- & Alltags-Mobility')",
+          coachNote: "1–2 kurze Sätze auf Deutsch: warum diese Dehnungen heute perfekt passen (inkl. Bezug auf Garmin/Volleyball).",
+          totalMinutes: 10,
+          items: [
+            {
+              id: "stretch_1",
+              name: "Name der Dehnung (einfach & verständlich)",
+              focusArea: "z. B. Schulter & BWS",
+              durationSeconds: 45,
+              perSide: true,
+              howTo: "1–2 klare Sätze, wie die Dehnung ausgeführt wird.",
+            },
+          ],
+        }),
+      ].join("\n");
+
+      const stretchContext = JSON.stringify({
+        today: todayIso,
+        focus: goal,
+        durationMinutes,
+        userNotes,
+        garminReadiness: readiness,
+        recentGarminActivities,
+        recentGymSessions: recentSessions,
+      });
+
+      const geminiRes = await fetch(geminiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: `${stretchPrompt}\n\nKontext:\n${stretchContext}` }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.75,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
+
+      if (!geminiRes.ok) {
+        const errText = await geminiRes.text();
+        return jsonResponse(
+          { error: `Gemini API Fehler (${geminiRes.status}): ${errText.slice(0, 220)}` },
+          502,
+        );
+      }
+
+      const geminiJson = await geminiRes.json();
+      const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      if (!rawText) {
+        return jsonResponse({ error: "Leere Antwort von Gemini erhalten." }, 502);
+      }
+
+      const parsed = JSON.parse(rawText);
+      return jsonResponse({
+        dailyStretch: {
+          date: todayIso,
+          title: parsed.title ?? "Tägliche Dehn-Routine",
+          coachNote: parsed.coachNote ?? "Locker durchbewegen & tief atmen.",
+          totalMinutes: Number(parsed.totalMinutes) || durationMinutes,
+          items: Array.isArray(parsed.items) ? parsed.items : [],
+          completedIds: [],
+        },
+      });
+    }
 
     const systemPrompt = [
       "Du bist ein erfahrener Athletik- und Krafttrainer für einen Volleyballspieler.",
@@ -127,9 +214,6 @@ Deno.serve(async (req: Request) => {
       recentGymSessions: recentSessions,
       availableExercises,
     });
-
-    const geminiUrl =
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",

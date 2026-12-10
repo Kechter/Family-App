@@ -1,15 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { Loader2, Play, Save, Sparkles, X } from 'lucide-react';
+import { Check, Loader2, Play, Save, Sparkles, X } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useGym } from '../context/GymContext';
-import type { TemplateExercise, WorkoutTemplate } from '../types';
+import type { DailyStretchRoutine, TemplateExercise, WorkoutTemplate } from '../types';
+
+export type AiCoachMode = 'workout' | 'daily_stretch';
 
 interface AiCoachModalProps {
+  initialMode?: AiCoachMode;
   onClose: () => void;
   onStartGenerated: (template: WorkoutTemplate) => void;
 }
 
-const GOAL_PRESETS = [
+const WORKOUT_GOAL_PRESETS = [
   'Sprungkraft & Ganzkörper',
   'Oberkörper & Schulter-Schutz',
   'Beine & Knie-Prehab',
@@ -17,32 +20,64 @@ const GOAL_PRESETS = [
   'Regeneration & Mobility',
 ];
 
+const STRETCH_GOAL_PRESETS = [
+  'Volleyball & Gesund (Ganzkörper)',
+  'Schulter, Nacken & Rücken',
+  'Hüfte, Knie & Waden',
+  'Morgens locker wach werden',
+  'Abends entspannen',
+];
+
 export const AiCoachModal: React.FC<AiCoachModalProps> = ({
+  initialMode = 'workout',
   onClose,
   onStartGenerated,
 }) => {
-  const { state, garminActivities, saveTemplate } = useGym();
-  const [goal, setGoal] = useState(GOAL_PRESETS[0]);
-  const [durationMinutes, setDurationMinutes] = useState(45);
-  const [equipment, setEquipment] = useState('Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)');
+  const { state, garminActivities, saveTemplate, setDailyStretch } = useGym();
+  const [mode, setMode] = useState<AiCoachMode>(initialMode);
+  const [goal, setGoal] = useState(
+    initialMode === 'daily_stretch' ? STRETCH_GOAL_PRESETS[0] : WORKOUT_GOAL_PRESETS[0],
+  );
+  const [durationMinutes, setDurationMinutes] = useState(
+    initialMode === 'daily_stretch' ? 10 : 45,
+  );
+  const [equipment, setEquipment] = useState(
+    'Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)',
+  );
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{
+  const [workoutResult, setWorkoutResult] = useState<{
     coachSummary: string;
     template: WorkoutTemplate;
   } | null>(null);
+  const [stretchResult, setStretchResult] = useState<DailyStretchRoutine | null>(null);
 
   const exMap = useMemo(
     () => new Map(state.exercises.map((e) => [e.id, e])),
     [state.exercises],
   );
 
+  const switchMode = (nextMode: AiCoachMode) => {
+    setMode(nextMode);
+    setError(null);
+    setWorkoutResult(null);
+    setStretchResult(null);
+    if (nextMode === 'daily_stretch') {
+      setGoal(STRETCH_GOAL_PRESETS[0]);
+      setDurationMinutes(10);
+    } else {
+      setGoal(WORKOUT_GOAL_PRESETS[0]);
+      setDurationMinutes(45);
+    }
+  };
+
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setResult(null);
+    setWorkoutResult(null);
+    setStretchResult(null);
 
     try {
       const client = getSupabaseClient();
@@ -68,6 +103,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
 
       const { data, error: fnErr } = await client.functions.invoke('gym-ai-coach', {
         body: {
+          mode,
           goal,
           durationMinutes,
           equipment,
@@ -91,6 +127,33 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
 
       if (data?.error) {
         setError(String(data.error));
+        setLoading(false);
+        return;
+      }
+
+      if (mode === 'daily_stretch') {
+        const rawStretch = data?.dailyStretch as DailyStretchRoutine | undefined;
+        if (!rawStretch || !Array.isArray(rawStretch.items) || rawStretch.items.length === 0) {
+          setError('Die KI hat keine gültige Dehn-Routine zurückgegeben.');
+          setLoading(false);
+          return;
+        }
+        const normalized: DailyStretchRoutine = {
+          date: rawStretch.date || new Date().toISOString().slice(0, 10),
+          title: String(rawStretch.title || 'Tägliche Dehn-Routine'),
+          coachNote: String(rawStretch.coachNote || ''),
+          totalMinutes: Number(rawStretch.totalMinutes) || durationMinutes,
+          items: rawStretch.items.map((it, idx) => ({
+            id: String(it.id || `stretch_${idx + 1}`),
+            name: String(it.name || `Dehnung ${idx + 1}`),
+            focusArea: String(it.focusArea || 'Ganzkörper'),
+            durationSeconds: Math.max(15, Number(it.durationSeconds) || 45),
+            perSide: Boolean(it.perSide),
+            howTo: String(it.howTo || ''),
+          })),
+          completedIds: [],
+        };
+        setStretchResult(normalized);
         setLoading(false);
         return;
       }
@@ -142,7 +205,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
         exercises: validExercises,
       };
 
-      setResult({
+      setWorkoutResult({
         coachSummary: String(data.coachSummary || 'Dein Plan ist bereit.'),
         template,
       });
@@ -153,39 +216,76 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
     }
   };
 
+  const presets = mode === 'daily_stretch' ? STRETCH_GOAL_PRESETS : WORKOUT_GOAL_PRESETS;
+  const hasResult = Boolean(workoutResult || stretchResult);
+
   return (
     <div className="fixed inset-0 z-50 bg-black/55 flex items-end sm:items-center justify-center p-3">
       <div className="w-full max-w-lg max-h-[88vh] rounded-3xl bg-surface border border-border flex flex-col overflow-hidden shadow-xl">
         {/* Header */}
-        <div className="p-4 border-b border-border flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-brand-primary/15 text-brand-primary flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
+        <div className="p-4 border-b border-border space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-brand-primary/15 text-brand-primary flex items-center justify-center">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-main">KI-Coach</h3>
+                <p className="text-[11px] text-muted">
+                  Nutzt Garmin-Energie, letzte Workouts & Volleyball-Load
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-sm text-main">KI-Trainingsplan</h3>
-              <p className="text-[11px] text-muted">
-                Nutzt Garmin-Energie, letzte Workouts & Volleyball-Load
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-muted hover:text-main"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-muted hover:text-main"
-          >
-            <X className="w-5 h-5" />
-          </button>
+
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-alt border border-border">
+            <button
+              type="button"
+              onClick={() => switchMode('workout')}
+              className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                mode === 'workout'
+                  ? 'bg-surface text-main shadow-xs'
+                  : 'text-muted hover:text-main'
+              }`}
+            >
+              Trainingsplan
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('daily_stretch')}
+              className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                mode === 'daily_stretch'
+                  ? 'bg-surface text-main shadow-xs'
+                  : 'text-muted hover:text-main'
+              }`}
+            >
+              Tägliches Dehnen
+            </button>
+          </div>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {!result ? (
-            <form id="ai-coach-form" onSubmit={(e) => void handleGenerate(e)} className="space-y-3.5">
+          {!hasResult ? (
+            <form
+              id="ai-coach-form"
+              onSubmit={(e) => void handleGenerate(e)}
+              className="space-y-3.5"
+            >
               <div className="space-y-1.5">
-                <span className="text-xs font-bold text-main">Fokus heute</span>
+                <span className="text-xs font-bold text-main">
+                  {mode === 'daily_stretch' ? 'Dehn-Fokus heute' : 'Trainings-Fokus heute'}
+                </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {GOAL_PRESETS.map((preset) => (
+                  {presets.map((preset) => (
                     <button
                       key={preset}
                       type="button"
@@ -202,39 +302,51 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <label className="text-xs text-muted space-y-1">
+              <div className={mode === 'workout' ? 'grid grid-cols-2 gap-2.5' : ''}>
+                <label className="block text-xs text-muted space-y-1">
                   <span className="font-semibold text-main">Dauer (Minuten)</span>
                   <select
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
                     className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
                   >
-                    <option value={30}>30 Min (Kurz)</option>
-                    <option value={45}>45 Min (Standard)</option>
-                    <option value={60}>60 Min (Ausführlich)</option>
-                    <option value={75}>75 Min (Lang)</option>
+                    {mode === 'daily_stretch' ? (
+                      <>
+                        <option value={5}>5 Min (Kurz & knackig)</option>
+                        <option value={10}>10 Min (Ideal täglich)</option>
+                        <option value={15}>15 Min (Ausführlich)</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value={30}>30 Min (Kurz)</option>
+                        <option value={45}>45 Min (Standard)</option>
+                        <option value={60}>60 Min (Ausführlich)</option>
+                        <option value={75}>75 Min (Lang)</option>
+                      </>
+                    )}
                   </select>
                 </label>
 
-                <label className="text-xs text-muted space-y-1">
-                  <span className="font-semibold text-main">Equipment</span>
-                  <select
-                    value={equipment}
-                    onChange={(e) => setEquipment(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
-                  >
-                    <option value="Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)">
-                      Fitnessstudio
-                    </option>
-                    <option value="Zuhause (Kurzhanteln bis 20 kg, Körpergewicht)">
-                      Zuhause (Kurzhanteln)
-                    </option>
-                    <option value="Nur Körpergewicht & Matte">
-                      Nur Körpergewicht
-                    </option>
-                  </select>
-                </label>
+                {mode === 'workout' && (
+                  <label className="text-xs text-muted space-y-1">
+                    <span className="font-semibold text-main">Equipment</span>
+                    <select
+                      value={equipment}
+                      onChange={(e) => setEquipment(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
+                    >
+                      <option value="Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)">
+                        Fitnessstudio
+                      </option>
+                      <option value="Zuhause (Kurzhanteln bis 20 kg, Körpergewicht)">
+                        Zuhause (Kurzhanteln)
+                      </option>
+                      <option value="Nur Körpergewicht & Matte">
+                        Nur Körpergewicht
+                      </option>
+                    </select>
+                  </label>
+                )}
               </div>
 
               <label className="block text-xs text-muted space-y-1">
@@ -243,7 +355,11 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 </span>
                 <textarea
                   rows={2}
-                  placeholder="z. B. Morgen Volleyball-Spiel, Knie leicht müde, Fokus auf Explosivität..."
+                  placeholder={
+                    mode === 'daily_stretch'
+                      ? 'z. B. Rücken etwas verspannt vom Sitzen, gestern Volleyball...'
+                      : 'z. B. Morgen Volleyball-Spiel, Knie leicht müde...'
+                  }
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
@@ -259,9 +375,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                     ? `${state.readiness.score}/100${state.readiness.bodyBattery !== undefined ? ` · Body Battery ${state.readiness.bodyBattery}` : ''}`
                     : 'nicht gesetzt'}
                 </div>
-                <div>
-                  • Letzte Garmin-Aktivitäten: {garminActivities.length} geladen
-                </div>
+                <div>• Letzte Garmin-Aktivitäten: {garminActivities.length} geladen</div>
                 <div>• Letzte Gym-Sessions: {state.sessions.length} gespeichert</div>
               </div>
 
@@ -271,23 +385,23 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 </div>
               )}
             </form>
-          ) : (
+          ) : workoutResult ? (
             <div className="space-y-3.5">
               <div className="rounded-2xl bg-brand-primary/10 border border-brand-primary/20 p-3.5 text-xs text-main leading-relaxed">
                 <div className="font-bold text-brand-primary mb-1 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Coach-Einschätzung
                 </div>
-                {result.coachSummary}
+                {workoutResult.coachSummary}
               </div>
 
               <div>
-                <h4 className="font-bold text-sm text-main">{result.template.name}</h4>
-                <p className="text-xs text-muted mt-0.5">{result.template.description}</p>
+                <h4 className="font-bold text-sm text-main">{workoutResult.template.name}</h4>
+                <p className="text-xs text-muted mt-0.5">{workoutResult.template.description}</p>
               </div>
 
               <div className="space-y-1.5">
-                {result.template.exercises.map((te, idx) => (
+                {workoutResult.template.exercises.map((te, idx) => (
                   <div
                     key={`${te.exerciseId}_${idx}`}
                     className="rounded-xl bg-surface-alt border border-border/70 px-3 py-2 flex items-center justify-between text-xs"
@@ -303,12 +417,42 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 ))}
               </div>
             </div>
-          )}
+          ) : stretchResult ? (
+            <div className="space-y-3.5">
+              <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-3.5 text-xs text-main leading-relaxed">
+                <div className="font-bold text-emerald-700 mb-1 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {stretchResult.title} (~{stretchResult.totalMinutes} min)
+                </div>
+                {stretchResult.coachNote}
+              </div>
+
+              <div className="space-y-2">
+                {stretchResult.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl bg-surface-alt border border-border/70 p-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-main">{item.name}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-surface border border-border text-[11px] font-semibold text-muted flex-shrink-0">
+                        {item.durationSeconds}s{item.perSide ? ' / Seite' : ''}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-medium text-brand-primary">
+                      {item.focusArea}
+                    </div>
+                    <p className="text-xs text-muted leading-snug">{item.howTo}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border flex items-center justify-end gap-2">
-          {!result ? (
+        <div className="p-4 pb-safe border-t border-border flex items-center justify-end gap-2">
+          {!hasResult ? (
             <>
               <button
                 type="button"
@@ -331,16 +475,16 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5" />
-                    Plan erstellen
+                    {mode === 'daily_stretch' ? 'Dehnung erstellen' : 'Plan erstellen'}
                   </>
                 )}
               </button>
             </>
-          ) : (
+          ) : workoutResult ? (
             <>
               <button
                 type="button"
-                onClick={() => setResult(null)}
+                onClick={() => setWorkoutResult(null)}
                 className="px-3 py-2 rounded-xl text-xs font-semibold text-muted"
               >
                 Neu anpassen
@@ -348,7 +492,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  saveTemplate(result.template);
+                  saveTemplate(workoutResult.template);
                   onClose();
                 }}
                 className="px-3.5 py-2 rounded-xl bg-surface-alt border border-border text-main text-xs font-bold inline-flex items-center gap-1.5"
@@ -359,8 +503,8 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  saveTemplate(result.template);
-                  onStartGenerated(result.template);
+                  saveTemplate(workoutResult.template);
+                  onStartGenerated(workoutResult.template);
                   onClose();
                 }}
                 className="px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
@@ -369,7 +513,28 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 Sofort starten
               </button>
             </>
-          )}
+          ) : stretchResult ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setStretchResult(null)}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-muted"
+              >
+                Neu generieren
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDailyStretch(stretchResult);
+                  onClose();
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <Check className="w-3.5 h-3.5" />
+                Für heute übernehmen
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
     </div>
