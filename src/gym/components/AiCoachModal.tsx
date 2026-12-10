@@ -335,29 +335,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
               </div>
 
               <div className={mode === 'workout' ? 'grid grid-cols-2 gap-2.5' : ''}>
-                <div className="space-y-1.5">
-                <span className="text-xs font-bold text-main">
-                  Wie fühlst du dich heute?
-                </span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {FEELING_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setUserFeeling(opt.key)}
-                      className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
-                        userFeeling === opt.key
-                          ? 'bg-brand-primary text-white border-brand-primary'
-                          : 'bg-surface-alt text-muted border-border hover:text-main'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="block text-xs text-muted space-y-1">
+                <label className="block text-xs text-muted space-y-1">
                   <span className="font-semibold text-main">Dauer (Minuten)</span>
                   <select
                     value={durationMinutes}
