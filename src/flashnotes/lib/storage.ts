@@ -2,20 +2,20 @@ import ezAutomobileRaw from '../data/ez_automobile.md?raw';
 import type { LocalStoreState, UserSettings } from '../types/models';
 import { buildDocumentFromMarkdown } from './remnoteParser';
 
-export const LOCAL_STORAGE_KEY = 'flashnotes_state_v1';
+export const LOCAL_STORAGE_KEY = 'flashnotes_state_v2';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   requestRetention: 0.9,
   maximumInterval: 365,
   enableFuzz: true,
-  theme: 'dark',
+  theme: 'light',
 };
 
 export function createSeedState(): LocalStoreState {
   const seeded = buildDocumentFromMarkdown(ezAutomobileRaw, {
     title: 'Echtzeitsysteme im Automobil',
     icon: '🚗',
-    color: '#6366f1',
+    color: '#9E2A2B',
     examDate: null,
     sortOrder: 0,
   });

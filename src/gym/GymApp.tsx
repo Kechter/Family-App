@@ -45,11 +45,12 @@ const GymShell: React.FC<GymAppProps> = ({ onBackToFamily }) => {
             <button
               type="button"
               onClick={onBackToFamily}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-xl text-muted hover:text-main hover:bg-surface-alt active:scale-95 transition-transform"
+              className="md:hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-surface-alt border border-border text-xs font-semibold text-main active:scale-95 transition-transform flex-shrink-0"
               title="Zurück zur Familien-App"
               aria-label="Zurück zur Familien-App"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Family</span>
             </button>
           )}
           <div className="w-8 h-8 rounded-xl bg-brand-primary/15 text-brand-primary flex items-center justify-center flex-shrink-0">

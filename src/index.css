@@ -471,3 +471,27 @@
 .katex {
   font-size: 1.05em;
 }
+
+/* ==========================================================================
+   Unified Theme Bridge for FlashNotes (Lernen) inside Family-App
+   Maps cold slate/indigo utility classes to the warm Atelier/Chalet tokens.
+   ========================================================================== */
+.flashnotes-themed:not(.dark) {
+  --color-slate-50: rgb(var(--bg-canvas));
+  --color-slate-100: rgb(var(--bg-surface-alt));
+  --color-slate-200: rgb(var(--color-border));
+  --color-slate-300: rgb(var(--color-border));
+  --color-slate-500: rgb(var(--text-muted));
+  --color-slate-600: rgb(var(--text-muted));
+  --color-slate-700: rgb(var(--text-main));
+  --color-slate-800: rgb(var(--text-main));
+  --color-slate-900: rgb(var(--text-main));
+  --color-white: rgb(var(--bg-surface));
+  --color-indigo-50: rgb(var(--color-primary) / 0.08);
+  --color-indigo-100: rgb(var(--color-primary) / 0.14);
+  --color-indigo-400: rgb(var(--color-primary));
+  --color-indigo-500: rgb(var(--color-primary));
+  --color-indigo-600: rgb(var(--color-primary));
+  --color-indigo-700: rgb(var(--color-primary-hover));
+  --color-sky-500: rgb(var(--color-accent));
+}

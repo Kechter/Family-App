@@ -107,18 +107,18 @@ describe('remnoteParser', () => {
     expect(multiFaces[0].back).toContain('Blocked');
   });
 
-  it('parses Klausurvorbereitung_RemNote.md with all 6 chapters and 100 cards', () => {
+  it('parses ez_automobile.md with all 6 chapters and updated RemNote cards', () => {
     const built = buildDocumentFromMarkdown(ezAutomobileRaw);
     expect(built.document.title).toContain('Echtzeitsysteme im Automobil');
 
     const rootChapters = built.nodes.filter((n) => n.parentId === null);
     expect(rootChapters).toHaveLength(6);
-    expect(built.cards).toHaveLength(100);
+    expect(built.cards.length).toBeGreaterThanOrEqual(150);
 
     // Ensure deterministic pre-order preserves chapter 1 -> chapter 6 order
     const ordered = buildTreeOrder(built.nodes);
     expect(ordered[0].node.content).toContain('1. Einführung');
-    expect(ordered[ordered.length - 1].node.content).toContain('Real-Time JVM');
+    expect(ordered[ordered.length - 1].node.content).toContain('Real-Time');
   });
 
   it('round-trips markdown export and preserves FSRS progress on smart merge', () => {

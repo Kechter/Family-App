@@ -400,6 +400,7 @@ export function parseRemNoteMarkdown(
   }
 
   const rawItems: RawItem[] = [];
+  let currentHeadingIndent = -1;
 
   for (const line of lines) {
     if (!line.trim()) continue;
@@ -407,8 +408,10 @@ export function parseRemNoteMarkdown(
     // Match Markdown heading (#, ##, ###...)
     const headingMatch = line.match(/^\s*(#{1,6})\s+(.+)$/);
     if (headingMatch) {
+      const headingIndent = (headingMatch[1].length - 1) * 2;
+      currentHeadingIndent = headingIndent;
       rawItems.push({
-        indent: (headingMatch[1].length - 1) * 2,
+        indent: headingIndent,
         content: headingMatch[2].trim(),
         isHeading: true,
         headingLevel: headingMatch[1].length,
@@ -420,8 +423,9 @@ export function parseRemNoteMarkdown(
     const bulletMatch = line.match(/^([ \t]*)[-*+]\s+(.+)$/);
     if (bulletMatch) {
       const ws = bulletMatch[1].replace(/\t/g, '  ');
+      const baseIndent = currentHeadingIndent >= 0 ? currentHeadingIndent + 2 : 0;
       rawItems.push({
-        indent: ws.length,
+        indent: baseIndent + ws.length,
         content: bulletMatch[2].trim(),
         isHeading: false,
         headingLevel: 0,
@@ -429,9 +433,9 @@ export function parseRemNoteMarkdown(
       continue;
     }
 
-    // Plain non-empty text line (treat as root bullet)
+    // Plain non-empty text line (nest under current heading if any)
     rawItems.push({
-      indent: 0,
+      indent: currentHeadingIndent >= 0 ? currentHeadingIndent + 2 : 0,
       content: line.trim(),
       isHeading: false,
       headingLevel: 0,
