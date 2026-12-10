@@ -188,5 +188,6 @@ export interface GymState {
   readiness: GarminReadinessData | null;
   dailyStretch: DailyStretchRoutine | null;
   stretchCompletedDates: string[];
+  likedStretches: string[];
   preferences: GymPreferences;
 }

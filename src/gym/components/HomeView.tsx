@@ -6,6 +6,7 @@ import {
   Download,
   Dumbbell,
   Flame,
+  Heart,
   HeartPulse,
   Play,
   Plus,
@@ -15,7 +16,9 @@ import {
   Watch,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
+import { getStretchDemoImages } from '../data/exerciseMedia';
 import { AiCoachModal, type AiCoachMode } from './AiCoachModal';
+import { ExercisePreviewButton } from './ExercisePreviewButton';
 import {
   adaptTemplateForReadiness,
   downloadTextFile,
@@ -45,6 +48,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
     setReadiness,
     clearReadiness,
     toggleDailyStretchItem,
+    toggleLikeStretch,
     startWorkoutFromTemplate,
     startFreeWorkout,
   } = useGym();
@@ -415,27 +419,28 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
                 <div className="space-y-1.5">
                   {todayStretch.items.map((item) => {
                     const checked = todayStretch.completedIds.includes(item.id);
+                    const liked = state.likedStretches.includes(item.name);
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        onClick={() => toggleDailyStretchItem(item.id)}
-                        className={`w-full text-left rounded-xl p-2.5 border flex items-start gap-2.5 transition-colors ${
+                        className={`w-full rounded-xl p-2.5 border flex items-start gap-2.5 transition-colors ${
                           checked
                             ? 'bg-emerald-500/10 border-emerald-500/30'
                             : 'bg-surface-alt/60 border-border/70'
                         }`}
                       >
-                        <span
-                          className={`mt-0.5 w-5 h-5 rounded-md flex items-center justify-center border flex-shrink-0 ${
-                            checked
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-surface border-border'
-                          }`}
+                        <ExercisePreviewButton
+                          fallbackName={item.name}
+                          overrideImages={getStretchDemoImages(item.name, item.focusArea)}
+                          overrideNotes={item.howTo}
+                          overrideBadge={`${item.focusArea} · ${item.durationSeconds}s${item.perSide ? '/Seite' : ''}`}
+                          size="sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleDailyStretchItem(item.id)}
+                          className="min-w-0 flex-1 text-left"
                         >
-                          {checked && <Check className="w-3.5 h-3.5" />}
-                        </span>
-                        <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2 text-xs">
                             <span
                               className={`font-semibold ${
@@ -453,8 +458,34 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
                               {item.howTo}
                             </p>
                           )}
+                        </button>
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleLikeStretch(item.name)}
+                            title={liked ? 'Aus Favoriten entfernen' : 'Als Lieblings-Dehnung merken'}
+                            className={`p-1.5 rounded-lg transition-colors ${
+                              liked
+                                ? 'text-rose-600 bg-rose-500/10'
+                                : 'text-muted hover:text-rose-600'
+                            }`}
+                          >
+                            <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleDailyStretchItem(item.id)}
+                            aria-label="Dehnung abhaken"
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                              checked
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : 'bg-surface border-border text-muted'
+                            }`}
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>

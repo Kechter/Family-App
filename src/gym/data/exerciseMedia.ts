@@ -44,6 +44,29 @@ export function getExerciseDemoImages(exerciseId: string): [string, string] | nu
   return [`${CDN_BASE}/${pair[0]}`, `${CDN_BASE}/${pair[1]}`];
 }
 
+const STRETCH_KEYWORD_IMAGES: Array<{ keywords: string[]; pair: [string, string] }> = [
+  { keywords: ['cat', 'katze', 'kuh', 'cow'], pair: ['Cat_Stretch/0.jpg', 'Cat_Stretch/1.jpg'] },
+  { keywords: ['child', 'kind', 'stellung des kindes'], pair: ['Childs_Pose/0.jpg', 'Childs_Pose/1.jpg'] },
+  { keywords: ['nacken', 'neck', 'hals'], pair: ['Side_Neck_Stretch/0.jpg', 'Side_Neck_Stretch/1.jpg'] },
+  { keywords: ['wade', 'calf', 'achilles', 'sprunggelenk', 'ankle'], pair: ['Calf_Stretch_Elbows_Against_Wall/0.jpg', 'Calf_Stretch_Elbows_Against_Wall/1.jpg'] },
+  { keywords: ['hamstring', 'beinbeuger', 'rückseite', 'vorbeuge'], pair: ['Seated_Floor_Hamstring_Stretch/0.jpg', 'Seated_Floor_Hamstring_Stretch/1.jpg'] },
+  { keywords: ['adduktor', 'groin', 'leiste', 'schmetterling', 'butterfly'], pair: ['Adductor_Groin/0.jpg', 'Adductor_Groin/1.jpg'] },
+  { keywords: ['quad', 'oberschenkel', 'knie', 'couch'], pair: ['Lying_Prone_Quadriceps/0.jpg', 'Lying_Prone_Quadriceps/1.jpg'] },
+  { keywords: ['hüft', 'hip', 'pigeon', 'taube', '90/90', '90-90', 'ausfallschritt', 'lunge', 'world'], pair: ['Kneeling_Hip_Flexor/0.jpg', 'Kneeling_Hip_Flexor/1.jpg'] },
+  { keywords: ['schulter', 'shoulder', 'brust', 'chest', 'sleeper', 't-spine', 'bws', 'thorax', 'rotation'], pair: ['Chest_And_Front_Of_Shoulder_Stretch/0.jpg', 'Chest_And_Front_Of_Shoulder_Stretch/1.jpg'] },
+  { keywords: ['rücken', 'back', 'wirbelsäule', 'lws'], pair: ['Chair_Lower_Back_Stretch/0.jpg', 'Chair_Lower_Back_Stretch/1.jpg'] },
+];
+
+export function getStretchDemoImages(name: string, focusArea = ''): [string, string] {
+  const haystack = `${name} ${focusArea}`.toLowerCase();
+  for (const rule of STRETCH_KEYWORD_IMAGES) {
+    if (rule.keywords.some((kw) => haystack.includes(kw))) {
+      return [`${CDN_BASE}/${rule.pair[0]}`, `${CDN_BASE}/${rule.pair[1]}`];
+    }
+  }
+  return [`${CDN_BASE}/Childs_Pose/0.jpg`, `${CDN_BASE}/Childs_Pose/1.jpg`];
+}
+
 export function getExerciseYoutubeSearchUrl(exerciseName: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exerciseName} ausführung technik`)}`;
 }

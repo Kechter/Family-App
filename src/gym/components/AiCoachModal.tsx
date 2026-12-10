@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Loader2, Play, Save, Sparkles, X } from 'lucide-react';
+import { Check, Heart, Loader2, Play, Save, Sparkles, X } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useGym } from '../context/GymContext';
+import { getStretchDemoImages } from '../data/exerciseMedia';
 import { ExercisePreviewButton } from './ExercisePreviewButton';
 import type { DailyStretchRoutine, TemplateExercise, WorkoutTemplate } from '../types';
 
@@ -41,7 +42,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
   onClose,
   onStartGenerated,
 }) => {
-  const { state, garminActivities, saveTemplate, setDailyStretch } = useGym();
+  const { state, garminActivities, saveTemplate, setDailyStretch, toggleLikeStretch } = useGym();
   const [mode, setMode] = useState<AiCoachMode>(initialMode);
   const [goal, setGoal] = useState(
     initialMode === 'daily_stretch' ? STRETCH_GOAL_PRESETS[0] : WORKOUT_GOAL_PRESETS[0],
@@ -140,6 +141,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
           recentGarminActivities: garminActivities.slice(0, 10),
           garminStrengthHistory,
           stapleExerciseIds,
+          likedStretches: state.likedStretches,
           recentSessions,
           availableExercises,
         },
@@ -509,23 +511,47 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
               </div>
 
               <div className="space-y-2">
-                {stretchResult.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl bg-surface-alt border border-border/70 p-3 space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-main">{item.name}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-surface border border-border text-[11px] font-semibold text-muted flex-shrink-0">
-                        {item.durationSeconds}s{item.perSide ? ' / Seite' : ''}
-                      </span>
+                {stretchResult.items.map((item) => {
+                  const liked = state.likedStretches.includes(item.name);
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl bg-surface-alt border border-border/70 p-3 flex items-start gap-2.5"
+                    >
+                      <ExercisePreviewButton
+                        fallbackName={item.name}
+                        overrideImages={getStretchDemoImages(item.name, item.focusArea)}
+                        overrideNotes={item.howTo}
+                        overrideBadge={`${item.focusArea} · ${item.durationSeconds}s${item.perSide ? '/Seite' : ''}`}
+                        size="sm"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-main">{item.name}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-surface border border-border text-[11px] font-semibold text-muted flex-shrink-0">
+                            {item.durationSeconds}s{item.perSide ? ' / Seite' : ''}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-medium text-brand-primary">
+                          {item.focusArea}
+                        </div>
+                        <p className="text-xs text-muted leading-snug">{item.howTo}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleLikeStretch(item.name)}
+                        title={liked ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}
+                        className={`p-1.5 rounded-lg flex-shrink-0 transition-colors ${
+                          liked
+                            ? 'text-rose-600 bg-rose-500/10'
+                            : 'text-muted hover:text-rose-600'
+                        }`}
+                      >
+                        <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
+                      </button>
                     </div>
-                    <div className="text-[11px] font-medium text-brand-primary">
-                      {item.focusArea}
-                    </div>
-                    <p className="text-xs text-muted leading-snug">{item.howTo}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ) : null}

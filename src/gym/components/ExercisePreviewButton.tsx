@@ -10,12 +10,18 @@ import type { Exercise } from '../types';
 interface ExercisePreviewButtonProps {
   exercise?: Exercise;
   fallbackName?: string;
+  overrideImages?: [string, string] | null;
+  overrideNotes?: string;
+  overrideBadge?: string;
   size?: 'sm' | 'md';
 }
 
 export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
   exercise,
   fallbackName,
+  overrideImages,
+  overrideNotes,
+  overrideBadge,
   size = 'md',
 }) => {
   const [open, setOpen] = useState(false);
@@ -23,8 +29,14 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
   const [playing, setPlaying] = useState(true);
   const [imgError, setImgError] = useState(false);
 
-  const images = exercise ? getExerciseDemoImages(exercise.id) : null;
+  const images =
+    overrideImages !== undefined
+      ? overrideImages
+      : exercise
+        ? getExerciseDemoImages(exercise.id)
+        : null;
   const title = exercise?.name ?? fallbackName ?? 'Übung';
+  const notesText = overrideNotes ?? exercise?.notes;
 
   useEffect(() => {
     if (!open || !playing || !images) return;
@@ -78,7 +90,7 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
                 <h3 className="font-bold text-base text-main leading-snug">
                   {title}
                 </h3>
-                {exercise && (
+                {exercise ? (
                   <div className="flex flex-wrap gap-1 mt-1">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-alt border border-border text-muted">
                       {CATEGORY_LABELS_DE[exercise.category]}
@@ -92,7 +104,13 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
                       </span>
                     ))}
                   </div>
-                )}
+                ) : overrideBadge ? (
+                  <div className="mt-1">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
+                      {overrideBadge}
+                    </span>
+                  </div>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -140,12 +158,12 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
                 </div>
               )}
 
-              {exercise?.notes && (
+              {notesText && (
                 <div className="rounded-xl bg-surface-alt/80 border border-border/70 p-3 text-xs text-main leading-relaxed">
                   <div className="font-bold text-muted text-[11px] uppercase tracking-wider mb-1">
                     Ausführung & Technik
                   </div>
-                  {exercise.notes}
+                  {notesText}
                 </div>
               )}
 

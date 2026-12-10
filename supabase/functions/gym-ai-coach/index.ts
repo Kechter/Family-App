@@ -87,6 +87,9 @@ Deno.serve(async (req: Request) => {
     const stapleExerciseIds = Array.isArray(body?.stapleExerciseIds)
       ? body.stapleExerciseIds
       : [];
+    const likedStretches = Array.isArray(body?.likedStretches)
+      ? body.likedStretches
+      : [];
     const recentSessions = Array.isArray(body?.recentSessions)
       ? body.recentSessions.slice(0, 5)
       : [];
@@ -146,8 +149,9 @@ Deno.serve(async (req: Request) => {
         "Du bist ein freundlicher Athletik- und Mobility-Coach für einen Volleyballspieler, der sich jeden Tag einfach & gesund dehnen möchte.",
         "Erstelle eine FRISCHE, abwechslungsreiche tägliche Dehn-Routine (einfach ohne Geräte auf der Matte machbar) als striktes JSON.",
         "Berücksichtige unbedingt:",
-        "- Das heutige Datum (variiere die Übungen täglich, damit es frisch bleibt).",
-        "- Garmin-Energielevel (Body Battery, Readiness, Schlaf, HRV) – bei Müdigkeit sanfter & entspannender.",
+        "- Das heutige Datum (variiere 30–40 % der Übungen täglich für Abwechslung).",
+        "- FAVORITEN BEVORZUGEN: Wenn `likedStretches` nicht leer ist, baue bevorzugt 2 bis 4 dieser Lieblings-Dehnungen des Athleten ein (60–70 % feste, effektive Basis) und ergänze 2–3 frische, passende Dehnungen!",
+        "- Garmin-Energielevel (Training Readiness & userFeeling als Hauptwerte; Body Battery nur leicht berücksichtigen) – bei Müdigkeit sanfter & entspannender.",
         "- Kürzliche Garmin-Aktivitäten (z. B. nach Volleyball besonders Schulter/BWS, Hüftbeuger, Knie/Quads, Waden/Achillessehne & unterer Rücken).",
         "- Einfache, gesunde Alltags-Dehnungen mit sehr kurzen, klaren deutschen Anleitungen (1–2 Sätze).",
         "- Erstelle 5 bis 7 Übungen passend zur gewünschten Dauer.",
@@ -173,7 +177,9 @@ Deno.serve(async (req: Request) => {
         today: todayIso,
         focus: goal,
         durationMinutes,
+        userFeeling,
         userNotes,
+        likedStretches,
         garminReadiness: readiness,
         recentGarminActivities,
         recentGymSessions: recentSessions,

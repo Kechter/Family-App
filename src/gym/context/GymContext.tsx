@@ -73,6 +73,7 @@ interface GymContextValue {
   deleteSession: (sessionId: string) => void;
   setDailyStretch: (routine: DailyStretchRoutine) => void;
   toggleDailyStretchItem: (itemId: string) => void;
+  toggleLikeStretch: (stretchName: string) => void;
   updatePreferences: (patch: Partial<GymPreferences>) => void;
   syncNow: () => Promise<void>;
   importStateJson: (jsonText: string) => { ok: boolean; error?: string };
@@ -638,6 +639,21 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [commitState],
   );
 
+  const toggleLikeStretch = useCallback(
+    (stretchName: string) => {
+      const clean = stretchName.trim();
+      if (!clean) return;
+      commitState((prev) => {
+        const exists = prev.likedStretches.includes(clean);
+        const likedStretches = exists
+          ? prev.likedStretches.filter((s) => s !== clean)
+          : [clean, ...prev.likedStretches];
+        return { ...prev, likedStretches };
+      });
+    },
+    [commitState],
+  );
+
   const updatePreferences = useCallback(
     (patch: Partial<GymPreferences>) => {
       commitState((prev) => ({
@@ -728,6 +744,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteSession,
       setDailyStretch,
       toggleDailyStretchItem,
+      toggleLikeStretch,
       updatePreferences,
       syncNow,
       importStateJson,
@@ -766,6 +783,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteSession,
       setDailyStretch,
       toggleDailyStretchItem,
+      toggleLikeStretch,
       updatePreferences,
       syncNow,
       importStateJson,

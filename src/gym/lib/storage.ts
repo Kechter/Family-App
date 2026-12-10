@@ -15,6 +15,7 @@ export function createInitialGymState(): GymState {
     readiness: null,
     dailyStretch: null,
     stretchCompletedDates: [],
+    likedStretches: [],
     preferences: {
       defaultRestSeconds: 90,
       soundEnabled: true,
@@ -47,6 +48,9 @@ export function loadLocalGymState(): GymState {
       dailyStretch: parsed.dailyStretch ?? null,
       stretchCompletedDates: Array.isArray(parsed.stretchCompletedDates)
         ? parsed.stretchCompletedDates
+        : [],
+      likedStretches: Array.isArray(parsed.likedStretches)
+        ? parsed.likedStretches
         : [],
       preferences: {
         ...base.preferences,
@@ -98,6 +102,9 @@ export async function pullCloudGymState(userId: string): Promise<GymState | null
     dailyStretch: remote.dailyStretch ?? null,
     stretchCompletedDates: Array.isArray(remote.stretchCompletedDates)
       ? remote.stretchCompletedDates
+      : [],
+    likedStretches: Array.isArray(remote.likedStretches)
+      ? remote.likedStretches
       : [],
     preferences: {
       ...base.preferences,
