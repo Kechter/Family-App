@@ -16,18 +16,17 @@ jobs:
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
+        cache: npm
 
     - name: Install dependencies
       run: npm ci
 
-    - name: Install and test FlashNotes
-      run: |
-        npm --prefix flashnotes ci
-        npm --prefix flashnotes test
+    - name: Run tests
+      run: npm test
 
-    - name: Build Angular project
-      run: npm run build
+    - name: Build application
+      run: npm run build:prod
 
   deploy:
     needs: build
@@ -39,10 +38,6 @@ jobs:
       pages: write
       id-token: write
 
-    environment:
-      name: production
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -52,22 +47,21 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Install and test FlashNotes
-        run: |
-          npm --prefix flashnotes ci
-          npm --prefix flashnotes test
+      - name: Run tests
+        run: npm test
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v4
         with:
           static_site_generator: none
 
-      - name: Build Angular project
+      - name: Build application
         run: |
           npm run build:prod
           cp dist/family-app/index.html dist/family-app/404.html
