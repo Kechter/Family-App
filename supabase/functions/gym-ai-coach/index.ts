@@ -91,7 +91,12 @@ Deno.serve(async (req: Request) => {
       : [];
     const todayIso = new Date().toISOString().slice(0, 10);
 
-    const modelsToTry = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    const modelsToTry = [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash",
+      "gemini-3.0-flash",
+      "gemini-2.5-flash",
+    ];
 
     async function callGemini(promptText: string, temperature: number): Promise<{ text?: string; error?: string }> {
       let lastError = "Unbekannter Gemini-Fehler";
