@@ -19,6 +19,7 @@ import {
 import {
   loadLocalGymState,
   pullCloudGymState,
+  pullGarminSyncSnapshot,
   pushCloudGymState,
   saveLocalGymState,
 } from '../lib/storage';
@@ -26,6 +27,7 @@ import type {
   ActiveExerciseEntry,
   ActiveWorkout,
   Exercise,
+  GarminActivity,
   GarminReadinessData,
   GymPreferences,
   GymState,
@@ -41,6 +43,9 @@ interface GymContextValue {
   syncStatus: SyncStatus;
   syncError: string | null;
   lastSyncedAt: string | null;
+  garminActivities: GarminActivity[];
+  garminSyncedAt: string | null;
+  refreshGarminSync: () => Promise<void>;
   restSecondsLeft: number;
   restTimerTotal: number;
   startRestTimer: (seconds?: number) => void;
@@ -82,6 +87,8 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(isDemoMode ? 'offline' : 'idle');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [garminActivities, setGarminActivities] = useState<GarminActivity[]>([]);
+  const [garminSyncedAt, setGarminSyncedAt] = useState<string | null>(null);
 
   // Rest timer state
   const [restSecondsLeft, setRestSecondsLeft] = useState(0);
@@ -101,6 +108,36 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  const applyGarminSnapshot = useCallback(
+    async (userId: string) => {
+      const snap = await pullGarminSyncSnapshot(userId);
+      if (!snap) return;
+      setGarminActivities(snap.recentActivities);
+      setGarminSyncedAt(snap.syncedAt);
+      if (snap.readiness) {
+        const garminReadiness = snap.readiness;
+        setState((local) => {
+          const localTime = local.readiness
+            ? new Date(local.readiness.updatedAt).getTime()
+            : 0;
+          const garminTime = new Date(garminReadiness.updatedAt).getTime();
+          if (garminTime >= localTime || local.readiness?.source === 'garmin') {
+            const next = { ...local, readiness: garminReadiness };
+            saveLocalGymState(next);
+            return next;
+          }
+          return local;
+        });
+      }
+    },
+    [],
+  );
+
+  const refreshGarminSync = useCallback(async () => {
+    if (isDemoMode || !currentUser) return;
+    await applyGarminSnapshot(currentUser.id);
+  }, [isDemoMode, currentUser, applyGarminSnapshot]);
+
   // Initial cloud pull on mount (when Supabase is connected & user is admin)
   useEffect(() => {
     if (isDemoMode || !currentUser || didInitialPullRef.current) return;
@@ -109,7 +146,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const run = async () => {
       setSyncStatus('syncing');
-      const remote = await pullCloudGymState(currentUser.id);
+      const [remote] = await Promise.all([
+        pullCloudGymState(currentUser.id),
+        applyGarminSnapshot(currentUser.id),
+      ]);
       if (cancelled) return;
       if (remote) {
         setState((local) => {
@@ -119,8 +159,17 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             remoteTime > localTime ||
             (local.sessions.length === 0 && remote.sessions.length > 0);
           if (useRemote) {
-            saveLocalGymState(remote);
-            return remote;
+            // Preserve fresher Garmin readiness if already applied
+            const mergedReadiness =
+              local.readiness?.source === 'garmin' &&
+              (!remote.readiness ||
+                new Date(local.readiness.updatedAt).getTime() >
+                  new Date(remote.readiness.updatedAt).getTime())
+                ? local.readiness
+                : remote.readiness;
+            const merged = { ...remote, readiness: mergedReadiness };
+            saveLocalGymState(merged);
+            return merged;
           }
           return local;
         });
@@ -135,7 +184,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       cancelled = true;
     };
-  }, [currentUser, isDemoMode]);
+  }, [currentUser, isDemoMode, applyGarminSnapshot]);
 
   // Debounced auto-push on state changes
   useEffect(() => {
@@ -615,6 +664,9 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       syncStatus,
       syncError,
       lastSyncedAt,
+      garminActivities,
+      garminSyncedAt,
+      refreshGarminSync,
       restSecondsLeft,
       restTimerTotal,
       startRestTimer,
@@ -648,6 +700,9 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       syncStatus,
       syncError,
       lastSyncedAt,
+      garminActivities,
+      garminSyncedAt,
+      refreshGarminSync,
       restSecondsLeft,
       restTimerTotal,
       startRestTimer,

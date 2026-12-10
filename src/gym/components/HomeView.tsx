@@ -7,10 +7,13 @@ import {
   Flame,
   Play,
   Plus,
+  RefreshCw,
   Sliders,
   Sparkles,
+  Watch,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
+import { AiCoachModal } from './AiCoachModal';
 import {
   adaptTemplateForReadiness,
   downloadTextFile,
@@ -34,6 +37,9 @@ const WEEK_GROUPS: Array<{ key: WorkoutTemplate['weekGroup']; label: string }> =
 export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
   const {
     state,
+    garminActivities,
+    garminSyncedAt,
+    refreshGarminSync,
     setReadiness,
     clearReadiness,
     startWorkoutFromTemplate,
@@ -42,6 +48,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
 
   const [selectedGroup, setSelectedGroup] = useState<WorkoutTemplate['weekGroup']>('inseason');
   const [editingReadiness, setEditingReadiness] = useState(false);
+  const [showAiCoach, setShowAiCoach] = useState(false);
+  const [refreshingGarmin, setRefreshingGarmin] = useState(false);
 
   const freshReadiness = isReadinessFresh(state.readiness) ? state.readiness : null;
   const [draftScore, setDraftScore] = useState<number>(freshReadiness?.score ?? 75);
@@ -144,14 +152,28 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setEditingReadiness((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-alt hover:bg-border/50 text-main border border-border transition-colors"
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            {editingReadiness ? 'Schließen' : freshReadiness ? 'Ändern' : 'Eintragen'}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                setRefreshingGarmin(true);
+                await refreshGarminSync();
+                setRefreshingGarmin(false);
+              }}
+              title="Garmin-Daten aus Cloud neu laden"
+              className="p-1.5 rounded-xl bg-surface-alt hover:bg-border/50 text-muted hover:text-main border border-border transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshingGarmin ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingReadiness((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-alt hover:bg-border/50 text-main border border-border transition-colors"
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              {editingReadiness ? 'Schließen' : freshReadiness ? 'Ändern' : 'Eintragen'}
+            </button>
+          </div>
         </div>
 
         {freshReadiness && readinessMeta && !editingReadiness && (
@@ -178,6 +200,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
                 {freshReadiness.sleepScore !== undefined && (
                   <span className="text-[11px] text-muted">
                     · Schlaf {freshReadiness.sleepScore}
+                  </span>
+                )}
+                {freshReadiness.restingHr !== undefined && (
+                  <span className="text-[11px] text-muted">
+                    · RHR {freshReadiness.restingHr}
+                  </span>
+                )}
+                {freshReadiness.source === 'garmin' && garminSyncedAt && (
+                  <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-500/10 px-1.5 py-0.5 rounded-full font-semibold">
+                    <Watch className="w-2.5 h-2.5" />
+                    Auto-Sync
                   </span>
                 )}
               </div>
@@ -284,21 +317,62 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
         )}
       </section>
 
+      {/* Recent Garmin Activities Strip (when auto-sync has data) */}
+      {garminActivities.length > 0 && (
+        <section className="rounded-2xl bg-surface border border-border p-3.5 shadow-xs space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-main flex items-center gap-1.5">
+              <Watch className="w-3.5 h-3.5 text-brand-primary" />
+              Letzte Garmin-Aktivitäten
+            </span>
+            {garminSyncedAt && (
+              <span className="text-[11px] text-muted">
+                Sync: {new Date(garminSyncedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-0.5">
+            {garminActivities.slice(0, 5).map((act) => (
+              <div
+                key={act.activityId}
+                className="min-w-[145px] rounded-xl bg-surface-alt border border-border/70 px-3 py-2 flex-shrink-0"
+              >
+                <div className="text-xs font-semibold text-main truncate">{act.name}</div>
+                <div className="text-[11px] text-muted mt-0.5">
+                  {act.durationMinutes} min
+                  {act.avgHr ? ` · ${act.avgHr} bpm` : ''}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Workout Quick-Start Section */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="font-bold text-base text-main flex items-center gap-2">
             <Flame className="w-4 h-4 text-brand-primary" />
             Workout starten
           </h2>
-          <button
-            type="button"
-            onClick={handleStartFree}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface border border-border text-main hover:bg-surface-alt transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Freies Workout
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowAiCoach(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-primary/15 text-brand-primary hover:bg-brand-primary/25 transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              KI-Plan
+            </button>
+            <button
+              type="button"
+              onClick={handleStartFree}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface border border-border text-main hover:bg-surface-alt transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Frei
+            </button>
+          </div>
         </div>
 
         {/* Clean Group Filter Pills */}
@@ -382,6 +456,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
           })}
         </div>
       </section>
+
+      {showAiCoach && (
+        <AiCoachModal
+          onClose={() => setShowAiCoach(false)}
+          onStartGenerated={(tpl) => {
+            startWorkoutFromTemplate(tpl, false);
+            onOpenActiveWorkout();
+          }}
+        />
+      )}
     </div>
   );
 };

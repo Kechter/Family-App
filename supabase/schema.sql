@@ -776,3 +776,54 @@ create policy "gym_user_state_delete_admin_own" on public.gym_user_state
       where p.id = (select auth.uid()) and p.role = 'admin'
     )
   );
+
+-- -----------------------------------------------------------------------------
+-- 11. Table: public.gym_garmin_sync
+-- Automated Garmin Connect telemetry (Body Battery, Training Readiness, Sleep,
+-- HRV, recent activities) written by GitHub Action & read by admin Gym module.
+-- -----------------------------------------------------------------------------
+create table if not exists public.gym_garmin_sync (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  readiness_score int,
+  body_battery int,
+  body_battery_high int,
+  body_battery_low int,
+  sleep_score int,
+  sleep_hours numeric(4,2),
+  resting_hr int,
+  hrv_status text,
+  hrv_last_night int,
+  recent_activities jsonb not null default '[]'::jsonb,
+  synced_at timestamptz not null default now()
+);
+
+alter table public.gym_garmin_sync enable row level security;
+
+drop policy if exists "gym_garmin_sync_select_admin_own" on public.gym_garmin_sync;
+create policy "gym_garmin_sync_select_admin_own" on public.gym_garmin_sync
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "gym_garmin_sync_upsert_admin_own" on public.gym_garmin_sync;
+create policy "gym_garmin_sync_upsert_admin_own" on public.gym_garmin_sync
+  for all to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );

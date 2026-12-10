@@ -1,0 +1,177 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { status: 200, headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const geminiApiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return jsonResponse({ error: "Supabase Server-Konfiguration fehlt." }, 500);
+    }
+
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    if (!token) {
+      return jsonResponse({ error: "Authorization-Token fehlt." }, 401);
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: callerData, error: callerErr } = await supabaseAdmin.auth.getUser(token);
+    if (callerErr || !callerData?.user) {
+      return jsonResponse({ error: "Ungültige oder abgelaufene Sitzung." }, 401);
+    }
+
+    const { data: callerProfile, error: profErr } = await supabaseAdmin
+      .from("profiles")
+      .select("id, role")
+      .eq("id", callerData.user.id)
+      .single();
+
+    if (profErr || !callerProfile || callerProfile.role !== "admin") {
+      return jsonResponse({ error: "Nur Admins dürfen den KI-Coach nutzen." }, 403);
+    }
+
+    if (!geminiApiKey) {
+      return jsonResponse(
+        {
+          error:
+            "GEMINI_API_KEY ist in Supabase noch nicht hinterlegt. Erstelle einen kostenlosen Key auf aistudio.google.com/apikey und speichere ihn als Supabase Edge Function Secret 'GEMINI_API_KEY'.",
+        },
+        503,
+      );
+    }
+
+    const body = await req.json();
+    const goal = String(body?.goal ?? "Sprungkraft & Ganzkörper");
+    const durationMinutes = Number(body?.durationMinutes ?? 45);
+    const equipment = String(body?.equipment ?? "Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)");
+    const userNotes = String(body?.notes ?? "");
+    const readiness = body?.readiness ?? null;
+    const recentGarminActivities = Array.isArray(body?.recentGarminActivities)
+      ? body.recentGarminActivities.slice(0, 8)
+      : [];
+    const recentSessions = Array.isArray(body?.recentSessions)
+      ? body.recentSessions.slice(0, 5)
+      : [];
+    const availableExercises = Array.isArray(body?.availableExercises)
+      ? body.availableExercises
+      : [];
+
+    const systemPrompt = [
+      "Du bist ein erfahrener Athletik- und Krafttrainer für einen Volleyballspieler.",
+      "Erstelle einen perfekt auf den heutigen Tag abgestimmten Trainingsplan als striktes JSON.",
+      "Berücksichtige unbedingt:",
+      "- Garmin Training Readiness / Body Battery / Schlaf / HRV (bei niedriger Energie: weniger Sätze, Gelenkschutz/Mobility priorisieren, kein schweres ZNS-Volumen).",
+      "- Kürzliche Garmin-Aktivitäten (z. B. wenn gestern Volleyball oder ein hartes Training war, Beine/Schulter intelligent dosieren).",
+      "- Kürzliche Kraft-Sessions & Gewichte für sinnvolle Progression.",
+      "- Verwende AUSSCHLIESSLICH exerciseId-Werte aus der mitgelieferten Liste `availableExercises`!",
+      "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+      JSON.stringify({
+        coachSummary: "2-3 kurze Sätze auf Deutsch: warum der Plan heute genau so aufgebaut ist (inkl. Bezug auf Garmin-Energie & Belastung).",
+        template: {
+          name: "Kurzer prägnanter Titel (z. B. 'KI-Plan: Sprungkraft & Oberkörper')",
+          description: "1 Satz Fokus-Beschreibung auf Deutsch",
+          focusArea: "fullbody",
+          warmUpMobilityIds: ["ankle_dorsiflexion", "90_90_hip_stretch"],
+          cooldownMobilityIds: ["t_spine_rotation"],
+          exercises: [
+            {
+              exerciseId: "barbell_squat",
+              targetSets: 3,
+              targetRepsMin: 6,
+              targetRepsMax: 8,
+              startingWeightKg: 60,
+              tempoCode: "2-0-1-0",
+            },
+          ],
+        },
+      }),
+    ].join("\n");
+
+    const userContext = JSON.stringify({
+      goal,
+      durationMinutes,
+      equipment,
+      userNotes,
+      garminReadiness: readiness,
+      recentGarminActivities,
+      recentGymSessions: recentSessions,
+      availableExercises,
+    });
+
+    const geminiUrl =
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+
+    const geminiRes = await fetch(geminiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `${systemPrompt}\n\nAthleten-Kontext:\n${userContext}` }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text();
+      return jsonResponse(
+        { error: `Gemini API Fehler (${geminiRes.status}): ${errText.slice(0, 220)}` },
+        502,
+      );
+    }
+
+    const geminiJson = await geminiRes.json();
+    const rawText =
+      geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    if (!rawText) {
+      return jsonResponse({ error: "Leere Antwort von Gemini erhalten." }, 502);
+    }
+
+    const parsed = JSON.parse(rawText);
+    return jsonResponse({
+      coachSummary: parsed.coachSummary ?? "Plan erstellt.",
+      template: parsed.template,
+    });
+  } catch (err) {
+    return jsonResponse(
+      { error: err instanceof Error ? err.message : "Unbekannter Fehler im KI-Coach." },
+      500,
+    );
+  }
+});

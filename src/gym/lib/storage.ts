@@ -1,6 +1,6 @@
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { DEFAULT_EXERCISES, DEFAULT_TEMPLATES } from '../data/defaultData';
-import type { GymState } from '../types';
+import type { GarminActivity, GarminReadinessData, GarminSyncSnapshot, GymState } from '../types';
 
 const STORAGE_KEY = 'family_app_gym_state_v1';
 
@@ -116,4 +116,56 @@ export async function pushCloudGymState(
     return { ok: false, error: error.message };
   }
   return { ok: true };
+}
+
+export async function pullGarminSyncSnapshot(
+  userId: string,
+): Promise<GarminSyncSnapshot | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+
+  const { data, error } = await client
+    .from('gym_garmin_sync')
+    .select(
+      'readiness_score, body_battery, body_battery_high, body_battery_low, sleep_score, sleep_hours, resting_hr, hrv_status, hrv_last_night, recent_activities, synced_at',
+    )
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  const score =
+    typeof data.readiness_score === 'number'
+      ? data.readiness_score
+      : typeof data.body_battery === 'number'
+        ? data.body_battery
+        : null;
+
+  const readiness: GarminReadinessData | null =
+    score !== null
+      ? {
+          score,
+          bodyBattery: data.body_battery ?? undefined,
+          bodyBatteryHigh: data.body_battery_high ?? undefined,
+          bodyBatteryLow: data.body_battery_low ?? undefined,
+          sleepScore: data.sleep_score ?? undefined,
+          sleepHours: data.sleep_hours != null ? Number(data.sleep_hours) : undefined,
+          restingHr: data.resting_hr ?? undefined,
+          hrvStatus:
+            (data.hrv_status as GarminReadinessData['hrvStatus']) ?? undefined,
+          hrvLastNight: data.hrv_last_night ?? undefined,
+          source: 'garmin',
+          updatedAt: data.synced_at,
+        }
+      : null;
+
+  const recentActivities: GarminActivity[] = Array.isArray(data.recent_activities)
+    ? (data.recent_activities as GarminActivity[])
+    : [];
+
+  return {
+    readiness,
+    recentActivities,
+    syncedAt: data.synced_at,
+  };
 }

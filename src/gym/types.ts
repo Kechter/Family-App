@@ -107,12 +107,35 @@ export interface WorkoutSession {
   totalVolumeKg: number;
 }
 
+export interface GarminActivity {
+  activityId: string;
+  name: string;
+  type: string;
+  startTime: string;
+  durationMinutes: number;
+  calories: number;
+  avgHr?: number | null;
+  trainingLoad?: number | null;
+}
+
 export interface GarminReadinessData {
   score: number; // 0..100
   bodyBattery?: number; // 0..100
+  bodyBatteryHigh?: number;
+  bodyBatteryLow?: number;
   sleepScore?: number; // 0..100
+  sleepHours?: number;
+  restingHr?: number;
   hrvStatus?: 'balanced' | 'unbalanced' | 'low' | 'poor';
+  hrvLastNight?: number;
+  source?: 'manual' | 'garmin';
   updatedAt: string;
+}
+
+export interface GarminSyncSnapshot {
+  readiness: GarminReadinessData | null;
+  recentActivities: GarminActivity[];
+  syncedAt: string;
 }
 
 export interface ProgressionRecommendation {
