@@ -14,6 +14,7 @@ import { CalendarComponent } from './calendar/calendar.component';
 import { CalendarMonthGridComponent } from './calendar/calendar-month-grid/calendar-month-grid.component';
 import { CalendarEventFormComponent } from './calendar/calendar-event-form/calendar-event-form.component';
 import { CalendarEventCardComponent } from './calendar/calendar-event-card/calendar-event-card.component';
+import { FlashnotesComponent } from './flashnotes/flashnotes.component';
 import {
   UiAlertComponent,
   UiAvatarComponent,
@@ -37,6 +38,7 @@ import {
     CalendarMonthGridComponent,
     CalendarEventFormComponent,
     CalendarEventCardComponent,
+    FlashnotesComponent,
     UiAlertComponent,
     UiAvatarComponent,
     UiBadgeComponent,

@@ -309,3 +309,406 @@ select * from (
     ('Heiligabend & Großes Wichteln', 'Bescherung, gemeinsames Essen und Auflösung der Wichtel-Farben!', date '2026-12-24', '18:00', 'Bei der Familie', 'christmas', '{}'::jsonb)
 ) as seed(title, description, event_date, event_time, location, category, attendees)
 where not exists (select 1 from public.family_events);
+
+-- =============================================================================
+-- 9. FlashNotes (Admin-Only Study & Outliner Module)
+-- Prefixed tables fn_* locked to authenticated admins via RLS
+-- =============================================================================
+
+create or replace function public.fn_set_updated_at()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create table if not exists public.fn_documents (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  icon text not null default '📘',
+  color text not null default '#6366f1',
+  exam_date date,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_fn_documents_user_sort
+  on public.fn_documents (user_id, sort_order);
+
+drop trigger if exists trg_fn_documents_updated_at on public.fn_documents;
+create trigger trg_fn_documents_updated_at
+  before update on public.fn_documents
+  for each row execute function public.fn_set_updated_at();
+
+create table if not exists public.fn_nodes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  document_id uuid not null references public.fn_documents(id) on delete cascade,
+  parent_id uuid references public.fn_nodes(id) on delete cascade,
+  sort_order integer not null default 0,
+  content text not null default '',
+  is_collapsed boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_fn_nodes_doc_parent_sort
+  on public.fn_nodes (document_id, parent_id, sort_order);
+
+create index if not exists idx_fn_nodes_user
+  on public.fn_nodes (user_id);
+
+create index if not exists idx_fn_nodes_parent
+  on public.fn_nodes (parent_id);
+
+drop trigger if exists trg_fn_nodes_updated_at on public.fn_nodes;
+create trigger trg_fn_nodes_updated_at
+  before update on public.fn_nodes
+  for each row execute function public.fn_set_updated_at();
+
+create table if not exists public.fn_cards (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  document_id uuid not null references public.fn_documents(id) on delete cascade,
+  node_id uuid not null references public.fn_nodes(id) on delete cascade,
+  card_key text not null,
+  due_at timestamptz not null default now(),
+  stability double precision not null default 0,
+  difficulty double precision not null default 0,
+  elapsed_days integer not null default 0,
+  scheduled_days integer not null default 0,
+  learning_steps integer not null default 0,
+  reps integer not null default 0,
+  lapses integer not null default 0,
+  state smallint not null default 0,
+  last_review timestamptz,
+  suspended boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (node_id, card_key)
+);
+
+create index if not exists idx_fn_cards_user_doc_due
+  on public.fn_cards (user_id, document_id, due_at);
+
+create index if not exists idx_fn_cards_node
+  on public.fn_cards (node_id);
+
+create index if not exists idx_fn_cards_document
+  on public.fn_cards (document_id);
+
+drop trigger if exists trg_fn_cards_updated_at on public.fn_cards;
+create trigger trg_fn_cards_updated_at
+  before update on public.fn_cards
+  for each row execute function public.fn_set_updated_at();
+
+create table if not exists public.fn_review_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  card_id uuid not null references public.fn_cards(id) on delete cascade,
+  rating smallint not null check (rating between 1 and 4),
+  study_mode text not null default 'due_ordered',
+  state_before smallint not null default 0,
+  scheduled_days integer not null default 0,
+  elapsed_days integer not null default 0,
+  reviewed_at timestamptz not null default now()
+);
+
+create index if not exists idx_fn_review_logs_user_reviewed
+  on public.fn_review_logs (user_id, reviewed_at desc);
+
+create index if not exists idx_fn_review_logs_card
+  on public.fn_review_logs (card_id);
+
+create table if not exists public.fn_user_settings (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  request_retention double precision not null default 0.9,
+  maximum_interval integer not null default 365,
+  enable_fuzz boolean not null default true,
+  theme text not null default 'dark',
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_fn_user_settings_updated_at on public.fn_user_settings;
+create trigger trg_fn_user_settings_updated_at
+  before update on public.fn_user_settings
+  for each row execute function public.fn_set_updated_at();
+
+grant select, insert, update, delete on public.fn_documents to authenticated;
+grant select, insert, update, delete on public.fn_nodes to authenticated;
+grant select, insert, update, delete on public.fn_cards to authenticated;
+grant select, insert, update, delete on public.fn_review_logs to authenticated;
+grant select, insert, update, delete on public.fn_user_settings to authenticated;
+
+alter table public.fn_documents enable row level security;
+alter table public.fn_nodes enable row level security;
+alter table public.fn_cards enable row level security;
+alter table public.fn_review_logs enable row level security;
+alter table public.fn_user_settings enable row level security;
+
+-- fn_documents policies
+drop policy if exists "fn_documents_select_admin_own" on public.fn_documents;
+create policy "fn_documents_select_admin_own" on public.fn_documents
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_documents_insert_admin_own" on public.fn_documents;
+create policy "fn_documents_insert_admin_own" on public.fn_documents
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_documents_update_admin_own" on public.fn_documents;
+create policy "fn_documents_update_admin_own" on public.fn_documents
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_documents_delete_admin_own" on public.fn_documents;
+create policy "fn_documents_delete_admin_own" on public.fn_documents
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+-- fn_nodes policies
+drop policy if exists "fn_nodes_select_admin_own" on public.fn_nodes;
+create policy "fn_nodes_select_admin_own" on public.fn_nodes
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_nodes_insert_admin_own" on public.fn_nodes;
+create policy "fn_nodes_insert_admin_own" on public.fn_nodes
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_nodes_update_admin_own" on public.fn_nodes;
+create policy "fn_nodes_update_admin_own" on public.fn_nodes
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_nodes_delete_admin_own" on public.fn_nodes;
+create policy "fn_nodes_delete_admin_own" on public.fn_nodes
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+-- fn_cards policies
+drop policy if exists "fn_cards_select_admin_own" on public.fn_cards;
+create policy "fn_cards_select_admin_own" on public.fn_cards
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_cards_insert_admin_own" on public.fn_cards;
+create policy "fn_cards_insert_admin_own" on public.fn_cards
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_cards_update_admin_own" on public.fn_cards;
+create policy "fn_cards_update_admin_own" on public.fn_cards
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_cards_delete_admin_own" on public.fn_cards;
+create policy "fn_cards_delete_admin_own" on public.fn_cards
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+-- fn_review_logs policies
+drop policy if exists "fn_review_logs_select_admin_own" on public.fn_review_logs;
+create policy "fn_review_logs_select_admin_own" on public.fn_review_logs
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_review_logs_insert_admin_own" on public.fn_review_logs;
+create policy "fn_review_logs_insert_admin_own" on public.fn_review_logs
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_review_logs_update_admin_own" on public.fn_review_logs;
+create policy "fn_review_logs_update_admin_own" on public.fn_review_logs
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_review_logs_delete_admin_own" on public.fn_review_logs;
+create policy "fn_review_logs_delete_admin_own" on public.fn_review_logs
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+-- fn_user_settings policies
+drop policy if exists "fn_user_settings_select_admin_own" on public.fn_user_settings;
+create policy "fn_user_settings_select_admin_own" on public.fn_user_settings
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_user_settings_insert_admin_own" on public.fn_user_settings;
+create policy "fn_user_settings_insert_admin_own" on public.fn_user_settings
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_user_settings_update_admin_own" on public.fn_user_settings;
+create policy "fn_user_settings_update_admin_own" on public.fn_user_settings
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+drop policy if exists "fn_user_settings_delete_admin_own" on public.fn_user_settings;
+create policy "fn_user_settings_delete_admin_own" on public.fn_user_settings
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );

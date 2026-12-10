@@ -14,6 +14,7 @@ export class AppComponent implements OnInit, OnDestroy {
   title = 'Family-App';
   currentUser: Profile | null = null;
   isLoginPage = false;
+  isFlashnotesPage = false;
 
   private authSub?: Subscription;
   private routerSub?: Subscription;
@@ -44,6 +45,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private checkCurrentRoute(url: string): void {
     this.isLoginPage = !url || url === '/' || url.startsWith('/login') || url.startsWith('/register');
+    this.isFlashnotesPage = url.startsWith('/lernen');
   }
 
   async onSignOut(): Promise<void> {
