@@ -92,9 +92,10 @@ Deno.serve(async (req: Request) => {
     const todayIso = new Date().toISOString().slice(0, 10);
 
     const modelsToTry = [
-      "gemini-3.5-flash-lite",
       "gemini-3.8-flash",
-      "gemini-3.5-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
     ];
 
     async function discoverFlashModels(): Promise<string[]> {
