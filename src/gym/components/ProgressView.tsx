@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
+import { TrainingCalendar } from './TrainingCalendar';
 import {
   computeExercisePRs,
   downloadTextFile,
@@ -22,6 +23,7 @@ import {
 export const ProgressView: React.FC = () => {
   const {
     state,
+    garminActivities,
     syncStatus,
     syncError,
     lastSyncedAt,
@@ -117,8 +119,10 @@ export const ProgressView: React.FC = () => {
       {/* Summary Strip */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-2xl bg-surface border border-border p-3.5 text-center shadow-xs">
-          <div className="text-xl font-bold text-main">{state.sessions.length}</div>
-          <div className="text-[11px] text-muted">Workouts</div>
+          <div className="text-xl font-bold text-main">
+            {state.sessions.length + garminActivities.length}
+          </div>
+          <div className="text-[11px] text-muted">Trainings gesamt</div>
         </div>
         <div className="rounded-2xl bg-surface border border-border p-3.5 text-center shadow-xs">
           <div className="text-xl font-bold text-main">{prList.length}</div>
@@ -130,9 +134,15 @@ export const ProgressView: React.FC = () => {
               ? `${(totalVolume / 1000).toFixed(1)}t`
               : `${Math.round(totalVolume)} kg`}
           </div>
-          <div className="text-[11px] text-muted">Gesamtvolumen</div>
+          <div className="text-[11px] text-muted">Gym-Volumen</div>
         </div>
       </div>
+
+      {/* Private Training Calendar (Gym + Garmin Activities) */}
+      <TrainingCalendar
+        sessions={state.sessions}
+        garminActivities={garminActivities}
+      />
 
       {/* Exercise Progress Chart */}
       <section className="rounded-2xl bg-surface border border-border p-4 shadow-xs space-y-3">

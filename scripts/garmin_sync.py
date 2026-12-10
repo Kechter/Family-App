@@ -149,41 +149,38 @@ def extract_snapshot(client: Garmin) -> dict[str, Any]:
         if parts:
             readiness_score = int(round(sum(parts) / len(parts)))
 
-    # 6. Recent activities (last 14 days)
-    activities_raw = safe_call(client.get_activities, 0, 15, default=[]) or []
-    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=14)
+    # 6. Historical & recent activities (up to 200 activities, ~40 KB JSON total)
     recent_activities: list[dict[str, Any]] = []
-    for act in activities_raw:
-        if not isinstance(act, dict):
-            continue
-        start_gmt = act.get("startTimeGMT") or act.get("startTimeLocal") or ""
-        try:
-            parsed = dt.datetime.fromisoformat(start_gmt.replace(" ", "T").replace("Z", "+00:00"))
-            if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=dt.timezone.utc)
-            if parsed < cutoff:
+    batch_size = 100
+    max_activities = 200
+    for offset in range(0, max_activities, batch_size):
+        batch = safe_call(client.get_activities, offset, batch_size, default=[]) or []
+        if not batch:
+            break
+        for act in batch:
+            if not isinstance(act, dict):
                 continue
-        except Exception:
-            pass
-
-        act_type = (act.get("activityType") or {}).get("typeKey") or "other"
-        duration_sec = act.get("duration") or 0
-        recent_activities.append(
-            {
-                "activityId": str(act.get("activityId", "")),
-                "name": act.get("activityName") or act_type,
-                "type": act_type,
-                "startTime": act.get("startTimeLocal") or start_gmt,
-                "durationMinutes": max(1, int(round(duration_sec / 60))) if duration_sec else 0,
-                "calories": int(act.get("calories") or 0),
-                "avgHr": int(act.get("averageHR")) if act.get("averageHR") else None,
-                "trainingLoad": (
-                    round(float(act["activityTrainingLoad"]), 1)
-                    if act.get("activityTrainingLoad") is not None
-                    else None
-                ),
-            }
-        )
+            start_gmt = act.get("startTimeGMT") or act.get("startTimeLocal") or ""
+            act_type = (act.get("activityType") or {}).get("typeKey") or "other"
+            duration_sec = act.get("duration") or 0
+            recent_activities.append(
+                {
+                    "activityId": str(act.get("activityId", "")),
+                    "name": act.get("activityName") or act_type,
+                    "type": act_type,
+                    "startTime": act.get("startTimeLocal") or start_gmt,
+                    "durationMinutes": max(1, int(round(duration_sec / 60))) if duration_sec else 0,
+                    "calories": int(act.get("calories") or 0),
+                    "avgHr": int(act.get("averageHR")) if act.get("averageHR") else None,
+                    "trainingLoad": (
+                        round(float(act["activityTrainingLoad"]), 1)
+                        if act.get("activityTrainingLoad") is not None
+                        else None
+                    ),
+                }
+            )
+        if len(batch) < batch_size:
+            break
 
     return {
         "readiness_score": int(readiness_score) if readiness_score is not None else None,
