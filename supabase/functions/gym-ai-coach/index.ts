@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const geminiApiKey = Deno.env.get("GEMINI_API_KEY") ?? "";
+    const geminiApiKey = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
 
     if (!supabaseUrl || !serviceRoleKey) {
       return jsonResponse({ error: "Supabase Server-Konfiguration fehlt." }, 500);
@@ -91,8 +91,40 @@ Deno.serve(async (req: Request) => {
       : [];
     const todayIso = new Date().toISOString().slice(0, 10);
 
-    const geminiUrl =
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+    const modelsToTry = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+
+    async function callGemini(promptText: string, temperature: number): Promise<{ text?: string; error?: string }> {
+      let lastError = "Unbekannter Gemini-Fehler";
+      for (const model of modelsToTry) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature,
+              responseMimeType: "application/json",
+            },
+          }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          if (txt) return { text: txt };
+          lastError = `Leere Antwort von ${model}`;
+          continue;
+        }
+        const errBody = await res.text();
+        console.error(`[gym-ai-coach] ${model} failed (${res.status}): ${errBody.slice(0, 300)}`);
+        lastError = `Gemini (${model}, HTTP ${res.status}): ${errBody.slice(0, 220)}`;
+        // Only retry next model on 404 (not found) or 429/503 (quota/overload)
+        if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
+          break;
+        }
+      }
+      return { error: lastError };
+    }
 
     if (mode === "daily_stretch") {
       const stretchPrompt = [
@@ -132,35 +164,12 @@ Deno.serve(async (req: Request) => {
         recentGymSessions: recentSessions,
       });
 
-      const geminiRes = await fetch(geminiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: `${stretchPrompt}\n\nKontext:\n${stretchContext}` }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.75,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
-
-      if (!geminiRes.ok) {
-        const errText = await geminiRes.text();
-        return jsonResponse(
-          { error: `Gemini API Fehler (${geminiRes.status}): ${errText.slice(0, 220)}` },
-          502,
-        );
-      }
-
-      const geminiJson = await geminiRes.json();
-      const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-      if (!rawText) {
-        return jsonResponse({ error: "Leere Antwort von Gemini erhalten." }, 502);
+      const { text: rawText, error: geminiErr } = await callGemini(
+        `${stretchPrompt}\n\nKontext:\n${stretchContext}`,
+        0.75,
+      );
+      if (geminiErr || !rawText) {
+        return jsonResponse({ error: geminiErr ?? "Leere Antwort von Gemini erhalten." }, 200);
       }
 
       const parsed = JSON.parse(rawText);
@@ -220,36 +229,12 @@ Deno.serve(async (req: Request) => {
       availableExercises,
     });
 
-    const geminiRes = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: `${systemPrompt}\n\nAthleten-Kontext:\n${userContext}` }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
-
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      return jsonResponse(
-        { error: `Gemini API Fehler (${geminiRes.status}): ${errText.slice(0, 220)}` },
-        502,
-      );
-    }
-
-    const geminiJson = await geminiRes.json();
-    const rawText =
-      geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    if (!rawText) {
-      return jsonResponse({ error: "Leere Antwort von Gemini erhalten." }, 502);
+    const { text: rawText, error: geminiErr } = await callGemini(
+      `${systemPrompt}\n\nAthleten-Kontext:\n${userContext}`,
+      0.4,
+    );
+    if (geminiErr || !rawText) {
+      return jsonResponse({ error: geminiErr ?? "Leere Antwort von Gemini erhalten." }, 200);
     }
 
     const parsed = JSON.parse(rawText);
