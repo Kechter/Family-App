@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkFamily_App=self.webpackChunkFamily_App||[]).push([[67],{67:e=>{e.exports=function(){throw new Error("ws does not work in the browser. Browser clients must use the native WebSocket object")}}}]);
