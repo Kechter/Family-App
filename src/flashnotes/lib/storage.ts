@@ -16,7 +16,7 @@ export function createSeedState(): LocalStoreState {
     title: 'Echtzeitsysteme im Automobil',
     icon: '🚗',
     color: '#9E2A2B',
-    examDate: null,
+    examDate: '2027-01-07',
     sortOrder: 0,
   });
 
