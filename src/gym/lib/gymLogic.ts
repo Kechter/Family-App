@@ -2,6 +2,7 @@ import { PLATE_LOADING_CUES_DE, VALID_WEIGHTS } from '../data/defaultData';
 import type {
   Exercise,
   ExerciseCategory,
+  GarminActivity,
   GarminReadinessData,
   ProgressionRecommendation,
   ReadinessZone,
@@ -522,4 +523,82 @@ export function playTimerChime(): void {
   } catch {
     // Ignore audio errors on restricted devices
   }
+}
+
+// ─── GARMIN ↔ APP SESSION MERGING ────────────────────────────────────────────
+
+export function isGarminStrengthActivity(activity: GarminActivity): boolean {
+  const t = (activity.type || '').toLowerCase();
+  const n = (activity.name || '').toLowerCase();
+  if (
+    t.includes('volleyball') ||
+    t.includes('running') ||
+    t.includes('cycling') ||
+    t.includes('walking') ||
+    t.includes('hiking') ||
+    t.includes('swimming')
+  ) {
+    return false;
+  }
+  return (
+    t.includes('strength') ||
+    t.includes('fitness_equipment') ||
+    t.includes('training') ||
+    t.includes('gym') ||
+    n.includes('kraft') ||
+    n.includes('strength') ||
+    n.includes('gym') ||
+    n.includes('workout')
+  );
+}
+
+function parseActivityTimeMs(raw: string): number {
+  if (!raw) return 0;
+  // Normalize Garmin "YYYY-MM-DD HH:MM:SS" to ISO-like string
+  const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  const ms = Date.parse(normalized);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+/**
+ * Matches each App WorkoutSession to the closest same-day Garmin strength
+ * activity (1-to-1) so HR, calories, and training load appear directly on
+ * the App workout card without double-counting the workout.
+ */
+export function matchGarminActivitiesToSessions(
+  sessions: WorkoutSession[],
+  garminActivities: GarminActivity[],
+): {
+  bySessionId: Map<string, GarminActivity>;
+  matchedActivityIds: Set<string>;
+} {
+  const bySessionId = new Map<string, GarminActivity>();
+  const matchedActivityIds = new Set<string>();
+  const strengthActivities = garminActivities.filter(isGarminStrengthActivity);
+
+  for (const session of sessions) {
+    const sessionDay = session.date.slice(0, 10);
+    if (!sessionDay) continue;
+    const sessionMs = parseActivityTimeMs(session.date);
+
+    let best: GarminActivity | null = null;
+    let bestDiff = Infinity;
+
+    for (const act of strengthActivities) {
+      if (matchedActivityIds.has(act.activityId)) continue;
+      if (act.startTime.slice(0, 10) !== sessionDay) continue;
+      const diff = Math.abs(parseActivityTimeMs(act.startTime) - sessionMs);
+      if (diff < bestDiff) {
+        best = act;
+        bestDiff = diff;
+      }
+    }
+
+    if (best) {
+      bySessionId.set(session.id, best);
+      matchedActivityIds.add(best.activityId);
+    }
+  }
+
+  return { bySessionId, matchedActivityIds };
 }

@@ -4,6 +4,8 @@ import {
   ChevronUp,
   Cloud,
   Download,
+  Flame,
+  HeartPulse,
   RefreshCw,
   Trash2,
   TrendingUp,
@@ -18,6 +20,7 @@ import {
   exportSessionToTcx,
   formatWeight,
   getExerciseProgressSeries,
+  matchGarminActivitiesToSessions,
 } from '../lib/gymLogic';
 
 export const ProgressView: React.FC = () => {
@@ -36,6 +39,15 @@ export const ProgressView: React.FC = () => {
     () => new Map(state.exercises.map((e) => [e.id, e])),
     [state.exercises],
   );
+
+  const garminMatches = useMemo(
+    () => matchGarminActivitiesToSessions(state.sessions, garminActivities),
+    [state.sessions, garminActivities],
+  );
+
+  const totalTrainingsCount =
+    state.sessions.length +
+    garminActivities.filter((a) => !garminMatches.matchedActivityIds.has(a.activityId)).length;
 
   const prs = useMemo(() => computeExercisePRs(state.sessions), [state.sessions]);
   const prList = useMemo(
@@ -120,7 +132,7 @@ export const ProgressView: React.FC = () => {
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-2xl bg-surface border border-border p-3.5 text-center shadow-xs">
           <div className="text-xl font-bold text-main">
-            {state.sessions.length + garminActivities.length}
+            {totalTrainingsCount}
           </div>
           <div className="text-[11px] text-muted">Trainings gesamt</div>
         </div>
@@ -292,6 +304,7 @@ export const ProgressView: React.FC = () => {
                 year: 'numeric',
               });
               const mins = Math.max(1, Math.round(session.durationSeconds / 60));
+              const garminMatch = garminMatches.bySessionId.get(session.id);
 
               return (
                 <div
@@ -313,6 +326,27 @@ export const ProgressView: React.FC = () => {
                         {dateStr} · {mins} min · {session.sets.length} Sätze ·{' '}
                         {Math.round(session.totalVolumeKg)} kg
                       </div>
+                      {garminMatch && (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          {garminMatch.avgHr ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700 text-[10px] font-semibold">
+                              <HeartPulse className="w-3 h-3" />
+                              Ø {garminMatch.avgHr} bpm
+                            </span>
+                          ) : null}
+                          {garminMatch.calories > 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 text-[10px] font-semibold">
+                              <Flame className="w-3 h-3" />
+                              {garminMatch.calories} kcal
+                            </span>
+                          ) : null}
+                          {garminMatch.trainingLoad ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-700 text-[10px] font-semibold">
+                              Load {Math.round(garminMatch.trainingLoad)}
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
                     {expanded ? (
                       <ChevronUp className="w-4 h-4 text-muted flex-shrink-0" />

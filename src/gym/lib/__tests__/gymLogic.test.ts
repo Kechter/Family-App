@@ -7,6 +7,7 @@ import {
   estimate1RM,
   exportSessionToTcx,
   exportTemplateToTcx,
+  matchGarminActivitiesToSessions,
   nextValidWeight,
   previousValidWeight,
 } from '../gymLogic';
@@ -99,5 +100,47 @@ describe('gymLogic', () => {
 
     const sessTcx = exportSessionToTcx(session);
     expect(sessTcx).toContain('<Activity Sport="Strength_Training">');
+  });
+
+  it('merges same-day Garmin strength activities onto App sessions without matching volleyball', () => {
+    const session: WorkoutSession = {
+      id: 's_today',
+      templateName: 'KI-Plan Home',
+      date: '2026-12-11T17:30:00.000Z',
+      durationSeconds: 2700,
+      sets: [],
+      notes: '',
+      totalVolumeKg: 2400,
+    };
+
+    const { bySessionId, matchedActivityIds } = matchGarminActivitiesToSessions(
+      [session],
+      [
+        {
+          activityId: 'g_vb',
+          name: 'Volleyball',
+          type: 'volleyball',
+          startTime: '2026-12-11 19:30:00',
+          durationMinutes: 90,
+          calories: 650,
+          avgHr: 145,
+        },
+        {
+          activityId: 'g_str',
+          name: 'Krafttraining',
+          type: 'strength_training',
+          startTime: '2026-12-11 17:32:00',
+          durationMinutes: 46,
+          calories: 320,
+          avgHr: 128,
+          trainingLoad: 42,
+        },
+      ],
+    );
+
+    expect(bySessionId.get('s_today')?.activityId).toBe('g_str');
+    expect(bySessionId.get('s_today')?.avgHr).toBe(128);
+    expect(matchedActivityIds.has('g_str')).toBe(true);
+    expect(matchedActivityIds.has('g_vb')).toBe(false);
   });
 });

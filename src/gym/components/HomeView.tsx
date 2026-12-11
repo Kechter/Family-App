@@ -25,6 +25,7 @@ import {
   exportTemplateToTcx,
   getReadinessMeta,
   isReadinessFresh,
+  matchGarminActivitiesToSessions,
 } from '../lib/gymLogic';
 import type { GarminReadinessData, WorkoutTemplate } from '../types';
 
@@ -83,10 +84,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
   const workoutsThisWeek = useMemo(() => {
     const now = Date.now();
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const { matchedActivityIds } = matchGarminActivitiesToSessions(
+      state.sessions,
+      garminActivities,
+    );
     const gymCount = state.sessions.filter(
       (s) => now - new Date(s.date).getTime() <= sevenDaysMs,
     ).length;
     const garminCount = garminActivities.filter((a) => {
+      if (matchedActivityIds.has(a.activityId)) return false;
       const t = new Date(a.startTime.replace(' ', 'T')).getTime();
       return !Number.isNaN(t) && now - t <= sevenDaysMs;
     }).length;

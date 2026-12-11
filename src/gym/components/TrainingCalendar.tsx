@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Dumbbell, Watch } from 'lucide-react';
+import { matchGarminActivitiesToSessions } from '../lib/gymLogic';
 import type { GarminActivity, WorkoutSession } from '../types';
 
 interface TrainingCalendarProps {
@@ -42,17 +43,26 @@ export const TrainingCalendar: React.FC<TrainingCalendarProps> = ({
       map[key].push(entry);
     };
 
+    const { bySessionId, matchedActivityIds } = matchGarminActivitiesToSessions(
+      sessions,
+      garminActivities,
+    );
+
     for (const s of sessions) {
       const mins = Math.max(1, Math.round(s.durationSeconds / 60));
+      const garmin = bySessionId.get(s.id);
+      const hrPart = garmin?.avgHr ? ` · Ø ${garmin.avgHr} bpm` : '';
+      const kcalPart = garmin?.calories ? ` · ${garmin.calories} kcal` : '';
       add(toDateKey(s.date), {
         id: s.id,
         kind: 'gym',
         title: s.templateName,
-        subtitle: `${mins} min · ${s.sets.length} Sätze · ${Math.round(s.totalVolumeKg)} kg`,
+        subtitle: `${mins} min · ${s.sets.length} Sätze · ${Math.round(s.totalVolumeKg)} kg${hrPart}${kcalPart}`,
       });
     }
 
     for (const a of garminActivities) {
+      if (matchedActivityIds.has(a.activityId)) continue;
       let details: string[] | undefined;
       if (a.exerciseSets && a.exerciseSets.length > 0) {
         const grouped = new Map<string, string[]>();
