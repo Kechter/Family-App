@@ -232,20 +232,18 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
-                    {!tpl.isDefault && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm(`Plan "${tpl.name}" löschen?`)) {
-                            deleteTemplate(tpl.id);
-                          }
-                        }}
-                        title="Löschen"
-                        className="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-surface-alt"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Plan "${tpl.name}" löschen?`)) {
+                          deleteTemplate(tpl.id);
+                        }
+                      }}
+                      title="Löschen"
+                      className="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-surface-alt"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
 

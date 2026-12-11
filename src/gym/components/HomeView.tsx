@@ -33,13 +33,6 @@ interface HomeViewProps {
   onOpenActiveWorkout: () => void;
 }
 
-const WEEK_GROUPS: Array<{ key: WorkoutTemplate['weekGroup']; label: string }> = [
-  { key: 'inseason', label: 'In-Season (2× Ganzkörper)' },
-  { key: 'weekA', label: 'Woche A (Split)' },
-  { key: 'weekB', label: 'Woche B (Split)' },
-  { key: 'custom', label: 'Eigene Pläne' },
-];
-
 export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
   const {
     state,
@@ -54,7 +47,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
     startFreeWorkout,
   } = useGym();
 
-  const [selectedGroup, setSelectedGroup] = useState<WorkoutTemplate['weekGroup']>('inseason');
   const [editingReadiness, setEditingReadiness] = useState(false);
   const [aiCoachMode, setAiCoachMode] = useState<AiCoachMode | null>(null);
   const [refreshingGarmin, setRefreshingGarmin] = useState(false);
@@ -76,10 +68,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
     [freshReadiness],
   );
 
-  const filteredTemplates = useMemo(
-    () => state.templates.filter((t) => t.weekGroup === selectedGroup),
-    [state.templates, selectedGroup],
-  );
+  const sortedTemplates = useMemo(() => {
+    const custom = state.templates.filter((t) => t.weekGroup === 'custom');
+    const inseason = state.templates.filter((t) => t.weekGroup === 'inseason');
+    const rest = state.templates.filter(
+      (t) => t.weekGroup !== 'custom' && t.weekGroup !== 'inseason',
+    );
+    return [...custom, ...inseason, ...rest];
+  }, [state.templates]);
 
   const workoutsThisWeek = useMemo(() => {
     const now = Date.now();
@@ -338,6 +334,26 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
         )}
       </section>
 
+      {/* Quick Start Bar (KI-Workout + Freies Training) */}
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <button
+          type="button"
+          onClick={() => setAiCoachMode('workout')}
+          className="py-3 px-4 rounded-2xl bg-brand-primary text-white font-bold text-sm shadow-xs flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.99] transition-all"
+        >
+          <Sparkles className="w-4 h-4" />
+          KI-Workout planen
+        </button>
+        <button
+          type="button"
+          onClick={handleStartFree}
+          className="py-3 px-4 rounded-2xl bg-surface border border-border text-main font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-surface-alt active:scale-[0.99] transition-all"
+        >
+          <Plus className="w-4 h-4" />
+          Frei
+        </button>
+      </div>
+
       {/* Recent Garmin Activities Strip (when auto-sync has data) */}
       {garminActivities.length > 0 && (
         <section className="rounded-2xl bg-surface border border-border p-3.5 shadow-xs space-y-2">
@@ -408,10 +424,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
               <button
                 type="button"
                 onClick={() => setAiCoachMode('daily_stretch')}
+                title={todayStretch ? 'Neue Dehn-Routine generieren' : 'Tägliche Dehn-Routine erstellen'}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/25 transition-colors flex-shrink-0"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                {todayStretch ? 'Neu' : 'Erstellen'}
+                {todayStretch ? (
+                  <RefreshCw className="w-3.5 h-3.5" />
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Routine starten
+                  </>
+                )}
               </button>
             </div>
 
@@ -506,59 +529,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
         );
       })()}
 
-      {/* Workout Quick-Start Section */}
+      {/* Saved Workout Plans (clean, no weekGroup filter clutter) */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="font-bold text-base text-main flex items-center gap-2">
-            <Flame className="w-4 h-4 text-brand-primary" />
-            Workout starten
-          </h2>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setAiCoachMode('workout')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-primary/15 text-brand-primary hover:bg-brand-primary/25 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              KI-Plan
-            </button>
-            <button
-              type="button"
-              onClick={handleStartFree}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface border border-border text-main hover:bg-surface-alt transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Frei
-            </button>
-          </div>
-        </div>
-
-        {/* Clean Group Filter Pills */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {WEEK_GROUPS.map((g) => {
-            const count = state.templates.filter((t) => t.weekGroup === g.key).length;
-            if (g.key === 'custom' && count === 0) return null;
-            const active = selectedGroup === g.key;
-            return (
-              <button
-                key={g.key}
-                type="button"
-                onClick={() => setSelectedGroup(g.key)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border ${
-                  active
-                    ? 'bg-brand-primary text-white border-brand-primary'
-                    : 'bg-surface text-muted border-border hover:text-main'
-                }`}
-              >
-                {g.label}
-              </button>
-            );
-          })}
-        </div>
+        <h2 className="font-bold text-base text-main flex items-center gap-2">
+          <Flame className="w-4 h-4 text-brand-primary" />
+          Deine Pläne
+        </h2>
 
         {/* Template Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {filteredTemplates.map((template) => {
+          {sortedTemplates.map((template) => {
             const adapted = adaptTemplateForReadiness(template, freshReadiness);
             const totalSets = adapted.exercises.reduce((sum, e) => sum + e.targetSets, 0);
             const wasAdapted =
