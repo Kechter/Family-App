@@ -3,7 +3,7 @@ name: Garmin Connect Sync
 on:
   schedule:
     # Hourly from 09:00 to 21:00 CET (08:00-20:00 UTC)
-    - cron: '0 8-20 * * *'
+    - cron: "0 8-20 * * *"
   workflow_dispatch:
 
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Install garminconnect
         run: pip install --quiet garminconnect
