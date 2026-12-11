@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Heart, Loader2, Play, Save, Sparkles, X } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useGym } from '../context/GymContext';
-import { getStretchDemoImages } from '../data/exerciseMedia';
+import { getStretchMedia } from '../data/exerciseMedia';
 import { ExercisePreviewButton } from './ExercisePreviewButton';
 import type { DailyStretchRoutine, TemplateExercise, WorkoutTemplate } from '../types';
 
@@ -498,7 +498,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                     >
                       <ExercisePreviewButton
                         fallbackName={item.name}
-                        overrideImages={getStretchDemoImages(item.name, item.focusArea)}
+                        overrideMedia={getStretchMedia(item.name, item.focusArea)}
                         overrideNotes={item.howTo}
                         overrideBadge={`${item.focusArea} · ${item.durationSeconds}s${item.perSide ? '/Seite' : ''}`}
                         size="sm"

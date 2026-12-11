@@ -16,7 +16,7 @@ import {
   Watch,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
-import { getStretchDemoImages } from '../data/exerciseMedia';
+import { getStretchMedia } from '../data/exerciseMedia';
 import { AiCoachModal, type AiCoachMode } from './AiCoachModal';
 import { ExercisePreviewButton } from './ExercisePreviewButton';
 import {
@@ -431,7 +431,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenActiveWorkout }) => {
                       >
                         <ExercisePreviewButton
                           fallbackName={item.name}
-                          overrideImages={getStretchDemoImages(item.name, item.focusArea)}
+                          overrideMedia={getStretchMedia(item.name, item.focusArea)}
                           overrideNotes={item.howTo}
                           overrideBadge={`${item.focusArea} · ${item.durationSeconds}s${item.perSide ? '/Seite' : ''}`}
                           size="sm"

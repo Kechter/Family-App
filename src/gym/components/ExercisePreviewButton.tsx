@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { Dumbbell, ExternalLink, Pause, Play, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Dumbbell, Loader2, X } from 'lucide-react';
 import { CATEGORY_LABELS_DE, MUSCLE_LABELS_DE } from '../data/defaultData';
-import {
-  getExerciseDemoImages,
-  getExerciseYoutubeSearchUrl,
-} from '../data/exerciseMedia';
+import { getExerciseMedia, type ExerciseMedia } from '../data/exerciseMedia';
 import type { Exercise } from '../types';
 
 interface ExercisePreviewButtonProps {
   exercise?: Exercise;
   fallbackName?: string;
-  overrideImages?: [string, string] | null;
+  overrideMedia?: ExerciseMedia | null;
   overrideNotes?: string;
   overrideBadge?: string;
   size?: 'sm' | 'md';
@@ -19,32 +16,24 @@ interface ExercisePreviewButtonProps {
 export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
   exercise,
   fallbackName,
-  overrideImages,
+  overrideMedia,
   overrideNotes,
   overrideBadge,
   size = 'md',
 }) => {
   const [open, setOpen] = useState(false);
-  const [frame, setFrame] = useState<0 | 1>(0);
-  const [playing, setPlaying] = useState(true);
-  const [imgError, setImgError] = useState(false);
+  const [thumbError, setThumbError] = useState(false);
+  const [gifError, setGifError] = useState(false);
+  const [gifLoaded, setGifLoaded] = useState(false);
 
-  const images =
-    overrideImages !== undefined
-      ? overrideImages
+  const media =
+    overrideMedia !== undefined
+      ? overrideMedia
       : exercise
-        ? getExerciseDemoImages(exercise.id)
+        ? getExerciseMedia(exercise.id)
         : null;
   const title = exercise?.name ?? fallbackName ?? 'Übung';
   const notesText = overrideNotes ?? exercise?.notes;
-
-  useEffect(() => {
-    if (!open || !playing || !images) return;
-    const id = window.setInterval(() => {
-      setFrame((f) => (f === 0 ? 1 : 0));
-    }, 1050);
-    return () => window.clearInterval(id);
-  }, [open, playing, images]);
 
   const thumbClass =
     size === 'sm' ? 'w-10 h-10 rounded-lg' : 'w-12 h-12 rounded-xl';
@@ -55,23 +44,25 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          setFrame(0);
-          setPlaying(true);
+          setGifError(false);
+          setGifLoaded(false);
           setOpen(true);
         }}
         title={`${title} – Ausführung & Animation ansehen`}
-        className={`${thumbClass} relative overflow-hidden border border-border bg-surface-alt flex items-center justify-center flex-shrink-0 hover:ring-2 hover:ring-brand-primary/40 active:scale-95 transition-all`}
+        className={`${thumbClass} relative overflow-hidden border border-border bg-white flex items-center justify-center flex-shrink-0 hover:ring-2 hover:ring-brand-primary/40 active:scale-95 transition-all`}
       >
-        {images && !imgError ? (
+        {media && !thumbError ? (
           <img
-            src={images[0]}
+            src={media.thumbUrl}
             alt={title}
             loading="lazy"
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover"
+            onError={() => setThumbError(true)}
+            className="w-full h-full object-contain p-0.5"
           />
         ) : (
-          <Dumbbell className="w-4 h-4 text-muted" />
+          <div className="w-full h-full bg-surface-alt flex items-center justify-center">
+            <Dumbbell className="w-4 h-4 text-muted" />
+          </div>
         )}
       </button>
 
@@ -122,46 +113,29 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
               </button>
             </div>
 
-            {/* Animated 2-Frame Demo */}
+            {/* Smooth Animated GIF Demo */}
             <div className="p-4 space-y-3">
-              {images && !imgError ? (
-                <div className="relative rounded-2xl overflow-hidden bg-surface-alt border border-border aspect-[4/3]">
+              {media && !gifError ? (
+                <div className="relative rounded-2xl overflow-hidden bg-white border border-border aspect-square max-h-72 mx-auto flex items-center justify-center">
+                  {!gifLoaded && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/80">
+                      <Loader2 className="w-6 h-6 animate-spin text-brand-primary" />
+                    </div>
+                  )}
                   <img
-                    src={images[0]}
-                    alt={`${title} – Startposition`}
-                    className="absolute inset-0 w-full h-full object-cover"
+                    src={media.gifUrl}
+                    alt={`${title} – Animation`}
+                    onLoad={() => setGifLoaded(true)}
+                    onError={() => setGifError(true)}
+                    className="w-full h-full object-contain"
                   />
-                  <img
-                    src={images[1]}
-                    alt={`${title} – Endposition`}
-                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-in-out ${
-                      frame === 1 ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                  <div className="absolute bottom-2 inset-x-2 flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-semibold">
-                      {frame === 0 ? '1 / 2 · Startposition' : '2 / 2 · Endposition'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPlaying((p) => !p)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-semibold"
-                    >
-                      {playing ? (
-                        <>
-                          <Pause className="w-3 h-3" /> Pause
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-3 h-3" /> Play
-                        </>
-                      )}
-                    </button>
-                  </div>
                 </div>
               ) : (
-                <div className="rounded-2xl bg-surface-alt border border-border p-6 text-center text-xs text-muted">
-                  Kein Vorschaubild vorhanden – schau dir direkt ein kurzes Technik-Video an.
+                <div className="rounded-2xl bg-surface-alt border border-border p-5 text-center space-y-1.5">
+                  <Dumbbell className="w-7 h-7 text-muted mx-auto opacity-70" />
+                  <p className="text-xs font-medium text-muted">
+                    Für diese Spezialübung gibt es noch keine passende Animation – orientiere dich an der Technik-Anleitung unten.
+                  </p>
                 </div>
               )}
 
@@ -173,16 +147,6 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
                   {notesText}
                 </div>
               )}
-
-              <a
-                href={getExerciseYoutubeSearchUrl(title)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2.5 px-4 rounded-xl bg-surface-alt hover:bg-border/50 border border-border text-xs font-bold text-main flex items-center justify-center gap-2 transition-colors"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-brand-primary" />
-                Kurzes Technik-Video auf YouTube ansehen
-              </a>
             </div>
           </div>
         </div>
