@@ -26,7 +26,6 @@ const EXERCISE_GIF_IDS: Record<string, string> = {
   seated_row: 'upper-back/cable-low-seated-row',
   lat_pulldown: 'lats/cable-lat-pulldown-full-range-of-motion',
   shoulder_press: 'delts/dumbbell-seated-shoulder-press',
-  half_kneeling_db_press: 'delts/dumbbell-one-arm-shoulder-press',
   db_row: 'upper-back/dumbbell-one-arm-bent-over-row',
   bicep_curl: 'biceps/dumbbell-alternate-biceps-curl',
   calf_raise: 'calves/dumbbell-single-leg-calf-raise',
@@ -40,7 +39,6 @@ const EXERCISE_GIF_IDS: Record<string, string> = {
   seated_shoulder_external_rotation:
     'delts/dumbbell-upright-shoulder-external-rotation',
   pallof_press: 'abs/band-horizontal-pallof-press',
-  depth_jump: 'glutes/bodyweight-drop-jump-squat',
   ankle_dorsiflexion: 'calves/calf-stretch-with-hands-against-wall',
   couch_stretch: 'quads/intermediate-hip-flexor-and-quad-stretch',
   worlds_greatest_stretch: 'hamstrings/world-greatest-stretch',
@@ -133,4 +131,9 @@ export function getStretchMedia(
     }
   }
   return null;
+}
+
+export function getExerciseYoutubeSearchUrl(exerciseName: string): string {
+  // sp=EgIYAQ%3D%3D filters YouTube directly to short videos (< 4 min)
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exerciseName} technik kurz`)}&sp=EgIYAQ%253D%253D`;
 }

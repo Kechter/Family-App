@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
-import { Dumbbell, Loader2, X } from 'lucide-react';
+import { Dumbbell, ExternalLink, Loader2, X } from 'lucide-react';
 import { CATEGORY_LABELS_DE, MUSCLE_LABELS_DE } from '../data/defaultData';
-import { getExerciseMedia, type ExerciseMedia } from '../data/exerciseMedia';
+import {
+  getExerciseMedia,
+  getExerciseYoutubeSearchUrl,
+  type ExerciseMedia,
+} from '../data/exerciseMedia';
 import type { Exercise } from '../types';
 
 interface ExercisePreviewButtonProps {
@@ -131,11 +135,20 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
                   />
                 </div>
               ) : (
-                <div className="rounded-2xl bg-surface-alt border border-border p-5 text-center space-y-1.5">
+                <div className="rounded-2xl bg-surface-alt border border-border p-5 text-center space-y-3">
                   <Dumbbell className="w-7 h-7 text-muted mx-auto opacity-70" />
                   <p className="text-xs font-medium text-muted">
-                    Für diese Spezialübung gibt es noch keine passende Animation – orientiere dich an der Technik-Anleitung unten.
+                    Für diese Spezialübung gibt es kein genau passendes GIF – schau dir direkt ein kurzes Technik-Video an.
                   </p>
+                  <a
+                    href={getExerciseYoutubeSearchUrl(title)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-bold hover:opacity-95 transition-opacity"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Kurzes Technik-Video auf YouTube
+                  </a>
                 </div>
               )}
 
