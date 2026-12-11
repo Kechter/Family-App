@@ -24,7 +24,7 @@ const EXERCISE_GIF_IDS: Record<string, string> = {
   db_rdl: 'glutes/dumbbell-romanian-deadlift',
   bench_press: 'pectorals/barbell-bench-press',
   seated_row: 'upper-back/cable-low-seated-row',
-  lat_pulldown: 'lats/cable-lat-pulldown-full-range-of-motion',
+  lat_pulldown: 'lats/cable-pulldown-pro-lat-bar',
   shoulder_press: 'delts/dumbbell-seated-shoulder-press',
   db_row: 'upper-back/dumbbell-one-arm-bent-over-row',
   bicep_curl: 'biceps/dumbbell-alternate-biceps-curl',
@@ -34,14 +34,8 @@ const EXERCISE_GIF_IDS: Record<string, string> = {
   db_push_press: 'delts/dumbbell-push-press',
   db_deficit_pushup: 'pectorals/deep-push-up',
   bulgarian_split_squat: 'quads/dumbbell-single-leg-split-squat',
-  cossack_squat: 'glutes/weighted-cossack-squats-male',
-  cuban_press: 'delts/dumbbell-cuban-press',
-  seated_shoulder_external_rotation:
-    'delts/dumbbell-upright-shoulder-external-rotation',
   pallof_press: 'abs/band-horizontal-pallof-press',
   ankle_dorsiflexion: 'calves/calf-stretch-with-hands-against-wall',
-  couch_stretch: 'quads/intermediate-hip-flexor-and-quad-stretch',
-  worlds_greatest_stretch: 'hamstrings/world-greatest-stretch',
   bw_pushup: 'pectorals/push-up',
   bw_squat_jump: 'glutes/jump-squat',
   bw_split_squat: 'quads/split-squats',
@@ -65,10 +59,6 @@ const STRETCH_KEYWORD_GIFS: Array<{ keywords: string[]; id: string }> = [
   {
     keywords: ['hamstring', 'beinbeuger', 'rückseite', 'vorbeuge'],
     id: 'hamstrings/hamstring-stretch',
-  },
-  {
-    keywords: ['couch', 'hüftbeuger', 'hip flexor', 'quad', 'oberschenkel'],
-    id: 'quads/intermediate-hip-flexor-and-quad-stretch',
   },
   {
     keywords: ['piriformis', 'gesäß', 'glute', 'taube', 'pigeon'],
