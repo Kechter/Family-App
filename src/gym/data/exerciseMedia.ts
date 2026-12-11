@@ -68,5 +68,6 @@ export function getStretchDemoImages(name: string, focusArea = ''): [string, str
 }
 
 export function getExerciseYoutubeSearchUrl(exerciseName: string): string {
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exerciseName} ausführung technik`)}`;
+  // sp=EgIYAQ%3D%3D filters YouTube directly to short videos (< 4 min)
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exerciseName} technik kurz`)}&sp=EgIYAQ%253D%253D`;
 }

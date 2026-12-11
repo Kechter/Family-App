@@ -127,9 +127,16 @@ export const ExercisePreviewButton: React.FC<ExercisePreviewButtonProps> = ({
               {images && !imgError ? (
                 <div className="relative rounded-2xl overflow-hidden bg-surface-alt border border-border aspect-[4/3]">
                   <img
-                    src={images[frame]}
-                    alt={`${title} – Position ${frame + 1}`}
-                    className="w-full h-full object-cover"
+                    src={images[0]}
+                    alt={`${title} – Startposition`}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                  <img
+                    src={images[1]}
+                    alt={`${title} – Endposition`}
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-in-out ${
+                      frame === 1 ? 'opacity-100' : 'opacity-0'
+                    }`}
                   />
                   <div className="absolute bottom-2 inset-x-2 flex items-center justify-between">
                     <span className="px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-semibold">
