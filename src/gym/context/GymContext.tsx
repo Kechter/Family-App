@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { useFamily } from '../../family/FamilyContext';
+import { DEFAULT_EXERCISES } from '../data/defaultData';
 import {
   adaptTemplateForReadiness,
   computeProgression,
@@ -70,6 +71,7 @@ interface GymContextValue {
   deleteTemplate: (templateId: string) => void;
   saveExercise: (exercise: Exercise) => void;
   deleteExercise: (exerciseId: string) => void;
+  restoreDefaultExercises: () => void;
   deleteSession: (sessionId: string) => void;
   setDailyStretch: (routine: DailyStretchRoutine) => void;
   toggleDailyStretchItem: (itemId: string) => void;
@@ -597,6 +599,18 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [commitState],
   );
 
+  const restoreDefaultExercises = useCallback(() => {
+    commitState((prev) => {
+      const existingIds = new Set(prev.exercises.map((e) => e.id));
+      const missing = DEFAULT_EXERCISES.filter((e) => !existingIds.has(e.id));
+      if (missing.length === 0) return prev;
+      return {
+        ...prev,
+        exercises: [...prev.exercises, ...missing],
+      };
+    });
+  }, [commitState]);
+
   const deleteSession = useCallback(
     (sessionId: string) => {
       commitState((prev) => ({
@@ -741,6 +755,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteTemplate,
       saveExercise,
       deleteExercise,
+      restoreDefaultExercises,
       deleteSession,
       setDailyStretch,
       toggleDailyStretchItem,
@@ -780,6 +795,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteTemplate,
       saveExercise,
       deleteExercise,
+      restoreDefaultExercises,
       deleteSession,
       setDailyStretch,
       toggleDailyStretchItem,

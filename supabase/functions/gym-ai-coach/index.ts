@@ -74,6 +74,7 @@ Deno.serve(async (req: Request) => {
     const mode = String(body?.mode ?? "workout");
     const goal = String(body?.goal ?? "Sprungkraft & Ganzkörper");
     const durationMinutes = Number(body?.durationMinutes ?? (mode === "daily_stretch" ? 10 : 45));
+    const location = String(body?.location ?? "gym");
     const equipment = String(body?.equipment ?? "Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)");
     const userFeeling = String(body?.userFeeling ?? "normal");
     const userNotes = String(body?.notes ?? "");
@@ -83,6 +84,9 @@ Deno.serve(async (req: Request) => {
       : [];
     const garminStrengthHistory = Array.isArray(body?.garminStrengthHistory)
       ? body.garminStrengthHistory.slice(0, 8)
+      : [];
+    const exerciseHistory = Array.isArray(body?.exerciseHistory)
+      ? body.exerciseHistory
       : [];
     const stapleExerciseIds = Array.isArray(body?.stapleExerciseIds)
       ? body.stapleExerciseIds
@@ -209,16 +213,17 @@ Deno.serve(async (req: Request) => {
     const systemPrompt = [
       "Du bist ein erfahrener Athletik- und Krafttrainer für einen Volleyballspieler.",
       "Erstelle einen perfekt auf den heutigen Tag abgestimmten Trainingsplan als striktes JSON.",
-      "Berücksichtige unbedingt diese 4 Regeln:",
+      "Berücksichtige unbedingt diese 5 Regeln:",
       "1. READINESS > BODY BATTERY: Der primäre Leitwert ist `garminReadiness.score` (Training Readiness 0–100) zusammen mit `userFeeling` (fit / normal / tired / exhausted). `bodyBattery` ist abends ganz normal niedrig (z. B. 25–40) und darf ALLEIN NIEMALS zu einem schwachen/reduzierten Workout führen, wenn Training Readiness (z. B. >= 60) und userFeeling ('fit'/'normal') gut sind!",
-      "2. STAMMÜBUNGEN BEIBEHALTEN: Bleibe zu mindestens 80% bei den bewährten Stammübungen des Athleten (`stapleExerciseIds` und `garminStrengthHistory`), statt ständig neue/exotische Übungen zu erfinden! Konsistente Übungen sind für saubere Progression entscheidend.",
-      "3. BELASTUNG & GEWICHTE STEUERN: Wenn `userFeeling` = 'exhausted' oder 'tired' oder Training Readiness < 50 ist, reduziere Sätze (z. B. 2 statt 3) oder leicht das Gewicht, statt das ganze Programm umzuwerfen. Nutze `garminStrengthHistory` & `recentGymSessions` für realistische `startingWeightKg`-Werte.",
-      "4. Verwende AUSSCHLIESSLICH exerciseId-Werte aus `availableExercises`!",
+      "2. STAMMÜBUNGEN BEIBEHALTEN & ORT BEACHTEN: Wähle AUSSCHLIESSLICH exerciseId-Werte aus `availableExercises` (diese sind bereits exakt auf den Trainingsort `location` / `equipment` gefiltert – z. B. Zuhause nur Kurzhanteln + Bettkante/Boden, KEINE Hantelbank!). Bleibe nach Möglichkeit bei bewährten Stammübungen (`stapleExerciseIds`, `exerciseHistory`, `garminStrengthHistory`).",
+      "3. PROGRESSION AUS HISTORIE (LETZTES MAL → HEUTE): Prüfe für jede gewählte Übung `exerciseHistory` (und `garminStrengthHistory`). Gib in `lastPerformance` kurz an, was der Athlet beim letzten Mal gemacht hat (z. B. '3 Sätze (8/8/7 Wdh.) @ 60 kg' oder 'Noch nicht geloggt – Startwert'). Gib in `progressionNote` eine konkrete, auf Tagesform & Readiness abgestimmte Empfehlung für heute (z. B. 'Heute 3×8 @ 60 kg versuchen (+1 Rep im 3. Satz)' oder bei Müdigkeit 'Heute gleiches Gewicht, 2 statt 3 Sätze').",
+      "4. BELASTUNG & GEWICHTE STEUERN: Wenn `userFeeling` = 'exhausted' oder 'tired' oder Training Readiness < 50 ist, reduziere Sätze oder leicht das Gewicht, statt das ganze Programm umzuwerfen. Bei Eigengewichtsübungen setze `startingWeightKg` auf 0.",
+      "5. Verwende AUSSCHLIESSLICH exerciseId-Werte aus `availableExercises`!",
       "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
       JSON.stringify({
-        coachSummary: "2-3 kurze Sätze auf Deutsch: warum der Plan heute genau so aufgebaut ist (inkl. Bezug auf Garmin-Energie & Belastung).",
+        coachSummary: "2-3 kurze Sätze auf Deutsch: warum der Plan heute genau so aufgebaut ist (inkl. Bezug auf Ort/Equipment, Garmin-Energie & Belastung).",
         template: {
-          name: "Kurzer prägnanter Titel (z. B. 'KI-Plan: Sprungkraft & Oberkörper')",
+          name: "Kurzer prägnanter Titel (z. B. 'KI-Plan Home: Ganzkörper & Sprungkraft')",
           description: "1 Satz Fokus-Beschreibung auf Deutsch",
           focusArea: "fullbody",
           warmUpMobilityIds: ["ankle_dorsiflexion", "90_90_hip_stretch"],
@@ -231,6 +236,8 @@ Deno.serve(async (req: Request) => {
               targetRepsMax: 8,
               startingWeightKg: 60,
               tempoCode: "2-0-1-0",
+              lastPerformance: "3 Sätze (8/8/7 Wdh.) @ 60 kg (08.12.)",
+              progressionNote: "Readiness gut – heute 3×8 voll machen oder +2,5 kg testen",
             },
           ],
         },
@@ -240,12 +247,14 @@ Deno.serve(async (req: Request) => {
     const userContext = JSON.stringify({
       goal,
       durationMinutes,
+      location,
       equipment,
       userFeeling,
       userNotes,
       garminReadiness: readiness,
       recentGarminActivities,
       garminStrengthHistory,
+      exerciseHistory,
       stapleExerciseIds,
       recentGymSessions: recentSessions,
       availableExercises,

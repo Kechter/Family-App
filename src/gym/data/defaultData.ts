@@ -1,4 +1,4 @@
-import type { Exercise, MuscleGroup, WorkoutTemplate } from '../types';
+import type { Exercise, MuscleGroup, TrainingLocation, WorkoutTemplate } from '../types';
 
 export const VALID_WEIGHTS: readonly number[] = [
   0, 1, 5, 6, 7, 9, 10, 11, 15, 16, 17.5, 20, 22.5, 25, 30, 35, 40, 45, 50,
@@ -38,6 +38,34 @@ export const CATEGORY_LABELS_DE = {
   jointArmor: 'Gelenk-Armor',
   mobility: 'Mobility',
 } as const;
+
+export const LOCATION_LABELS_DE: Record<TrainingLocation, string> = {
+  gym: 'Fitnessstudio',
+  home: 'Zuhause (KH + Bett/Boden)',
+  bodyweight: 'Überall (Eigengewicht)',
+};
+
+export const LOCATION_SHORT_DE: Record<TrainingLocation, string> = {
+  gym: 'Gym',
+  home: 'Home',
+  bodyweight: 'Eigengewicht',
+};
+
+const GYM_ONLY_EXERCISE_IDS = new Set([
+  'barbell_squat',
+  'barbell_rdl',
+  'bench_press',
+  'seated_row',
+  'lat_pulldown',
+  'pallof_press',
+]);
+
+export function getExerciseLocations(ex: Exercise): TrainingLocation[] {
+  if (ex.locations && ex.locations.length > 0) return ex.locations;
+  if (GYM_ONLY_EXERCISE_IDS.has(ex.id)) return ['gym'];
+  if (ex.requiresDumbbell) return ['gym', 'home'];
+  return ['gym', 'home', 'bodyweight'];
+}
 
 export const DEFAULT_EXERCISES: Exercise[] = [
   // STRENGTH
@@ -468,6 +496,59 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     isUnilateral: true,
     requiresDumbbell: false,
     notes: 'Seitenlage auf der Schlagschulter, Unterarm sanft absenken.',
+    isDefault: true,
+  },
+  // BODYWEIGHT (ÜBERALL MACHBAR)
+  {
+    id: 'bw_pushup',
+    name: 'Liegestütze (Eigengewicht)',
+    category: 'strength',
+    primaryMuscles: ['chest', 'triceps'],
+    secondaryMuscles: ['shoulders', 'core'],
+    isUnilateral: false,
+    requiresDumbbell: false,
+    locations: ['gym', 'home', 'bodyweight'],
+    notes: 'Körper wie ein Brett halten, sauber bis kurz über den Boden absenken und kraftvoll drücken.',
+    mobilityPairIds: ['t_spine_rotation'],
+    isDefault: true,
+  },
+  {
+    id: 'bw_squat_jump',
+    name: 'Jump Squats (Eigengewicht)',
+    category: 'strength',
+    primaryMuscles: ['quads', 'glutes'],
+    secondaryMuscles: ['calves'],
+    isUnilateral: false,
+    requiresDumbbell: false,
+    locations: ['gym', 'home', 'bodyweight'],
+    notes: 'Kontrolliert tief gehen, explosiv nach oben abspringen und weich in den Knien landen.',
+    mobilityPairIds: ['ankle_dorsiflexion'],
+    isDefault: true,
+  },
+  {
+    id: 'bw_split_squat',
+    name: 'Ausfallschritte / Split Squats (Eigengewicht)',
+    category: 'strength',
+    primaryMuscles: ['quads', 'glutes'],
+    secondaryMuscles: ['hamstrings', 'core'],
+    isUnilateral: true,
+    requiresDumbbell: false,
+    locations: ['gym', 'home', 'bodyweight'],
+    notes: 'Aufrechter Oberkörper, hinteres Knie kontrolliert Richtung Boden senken.',
+    mobilityPairIds: ['90_90_hip_stretch'],
+    isDefault: true,
+  },
+  {
+    id: 'bw_plank_pushup',
+    name: 'Push-Up zu Side Plank (Core & Schulter)',
+    category: 'strength',
+    primaryMuscles: ['core', 'chest'],
+    secondaryMuscles: ['shoulders', 'triceps'],
+    isUnilateral: false,
+    requiresDumbbell: false,
+    locations: ['gym', 'home', 'bodyweight'],
+    notes: 'Nach jedem Liegestütz sauber zur Seite aufrotieren und 1s stabil halten.',
+    mobilityPairIds: ['t_spine_rotation'],
     isDefault: true,
   },
 ];

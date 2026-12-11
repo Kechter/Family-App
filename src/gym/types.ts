@@ -1,5 +1,7 @@
 export type ExerciseCategory = 'strength' | 'jointArmor' | 'mobility';
 
+export type TrainingLocation = 'gym' | 'home' | 'bodyweight';
+
 export type MuscleGroup =
   | 'quads'
   | 'hamstrings'
@@ -30,6 +32,7 @@ export interface Exercise {
   secondaryMuscles: MuscleGroup[];
   isUnilateral: boolean;
   requiresDumbbell: boolean;
+  locations?: TrainingLocation[];
   notes: string;
   mobilityPairIds?: string[];
   isDefault: boolean;
@@ -44,6 +47,8 @@ export interface TemplateExercise {
   tempoCode?: string;
   orderIndex: number;
   supersetGroupHint?: string;
+  lastPerformance?: string;
+  progressionNote?: string;
 }
 
 export type TemplateFocusArea = 'fullbody' | 'jump' | 'shoulder' | 'knee' | 'custom';

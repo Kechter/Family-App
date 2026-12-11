@@ -2,9 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { Check, Heart, Loader2, Play, Save, Sparkles, X } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useGym } from '../context/GymContext';
+import { getExerciseLocations } from '../data/defaultData';
 import { getStretchMedia } from '../data/exerciseMedia';
 import { ExercisePreviewButton } from './ExercisePreviewButton';
-import type { DailyStretchRoutine, TemplateExercise, WorkoutTemplate } from '../types';
+import type {
+  DailyStretchRoutine,
+  TemplateExercise,
+  TrainingLocation,
+  WorkoutTemplate,
+} from '../types';
 
 export type AiCoachMode = 'workout' | 'daily_stretch';
 
@@ -30,6 +36,34 @@ const STRETCH_GOAL_PRESETS = [
   'Abends entspannen',
 ];
 
+const LOCATION_OPTIONS: Array<{
+  key: TrainingLocation;
+  label: string;
+  shortDesc: string;
+  equipmentPrompt: string;
+}> = [
+  {
+    key: 'gym',
+    label: 'Fitnessstudio',
+    shortDesc: 'Langhantel, Kabelzug, Maschinen, Bank',
+    equipmentPrompt:
+      'Fitnessstudio (Langhantel, Multipresse, Kurzhanteln, Kabelzug, Maschinen, Bank, Box)',
+  },
+  {
+    key: 'home',
+    label: 'Zuhause',
+    shortDesc: 'Kurzhanteln, Bettkante & Boden (keine Bank)',
+    equipmentPrompt:
+      'Zuhause (Kurzhanteln + Bettkante zum Abstützen/Anlehnen + Boden/Matte – KEINE Hantelbank!)',
+  },
+  {
+    key: 'bodyweight',
+    label: 'Überall',
+    shortDesc: 'Nur Eigengewicht, ohne Geräte',
+    equipmentPrompt: 'Überall ohne Geräte (nur Eigengewicht)',
+  },
+];
+
 const FEELING_OPTIONS = [
   { key: 'fit', label: 'Topfit' },
   { key: 'normal', label: 'Normal' },
@@ -50,9 +84,7 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
   const [durationMinutes, setDurationMinutes] = useState(
     initialMode === 'daily_stretch' ? 10 : 45,
   );
-  const [equipment, setEquipment] = useState(
-    'Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)',
-  );
+  const [location, setLocation] = useState<TrainingLocation>('gym');
   const [userFeeling, setUserFeeling] = useState<string>('normal');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
@@ -66,6 +98,11 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
   const exMap = useMemo(
     () => new Map(state.exercises.map((e) => [e.id, e])),
     [state.exercises],
+  );
+
+  const locationExercises = useMemo(
+    () => state.exercises.filter((ex) => getExerciseLocations(ex).includes(location)),
+    [state.exercises, location],
   );
 
   const switchMode = (nextMode: AiCoachMode) => {
@@ -104,12 +141,51 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
         setsCount: s.sets.length,
       }));
 
-      const availableExercises = state.exercises.map((ex) => ({
+      const locationMeta =
+        LOCATION_OPTIONS.find((o) => o.key === location) ?? LOCATION_OPTIONS[0];
+
+      const pool = locationExercises.length > 0 ? locationExercises : state.exercises;
+      const availableExercises = pool.map((ex) => ({
         id: ex.id,
         name: ex.name,
         category: ex.category,
         muscles: ex.primaryMuscles,
       }));
+
+      // Per-exercise last performance from logged app sessions
+      const exerciseHistory: Array<{
+        exerciseId: string;
+        name: string;
+        lastDate: string;
+        setsCount: number;
+        repsPerSet: number[];
+        weightKg: number;
+        summary: string;
+      }> = [];
+
+      for (const ex of pool) {
+        for (const sess of state.sessions) {
+          const matchingSets = sess.sets.filter(
+            (s) => s.exerciseId === ex.id && s.completed,
+          );
+          if (matchingSets.length > 0) {
+            const repsPerSet = matchingSets.map((s) => s.reps);
+            const maxWeight = Math.max(...matchingSets.map((s) => s.weightKg));
+            const dateStr = sess.date.slice(0, 10);
+            const weightLabel = maxWeight > 0 ? ` @ ${maxWeight} kg` : ' (Eigengewicht)';
+            exerciseHistory.push({
+              exerciseId: ex.id,
+              name: ex.name,
+              lastDate: dateStr,
+              setsCount: matchingSets.length,
+              repsPerSet,
+              weightKg: maxWeight,
+              summary: `${matchingSets.length} Sätze (${repsPerSet.join('/')} Wdh.)${weightLabel} am ${dateStr}`,
+            });
+            break;
+          }
+        }
+      }
 
       const garminStrengthHistory = garminActivities
         .filter((a) => a.type === 'strength_training' && a.exerciseSets && a.exerciseSets.length > 0)
@@ -134,12 +210,14 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
           mode,
           goal,
           durationMinutes,
-          equipment,
+          location,
+          equipment: locationMeta.equipmentPrompt,
           userFeeling,
           notes,
           readiness: state.readiness,
           recentGarminActivities: garminActivities.slice(0, 10),
           garminStrengthHistory,
+          exerciseHistory,
           stapleExerciseIds,
           likedStretches: state.likedStretches,
           recentSessions,
@@ -208,6 +286,8 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
               targetRepsMax?: number;
               startingWeightKg?: number;
               tempoCode?: string;
+              lastPerformance?: string;
+              progressionNote?: string;
             },
             idx: number,
           ) => ({
@@ -218,6 +298,8 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
             startingWeightKg: Math.max(0, Number(ex.startingWeightKg) || 0),
             tempoCode: ex.tempoCode ?? '2-0-1-0',
             orderIndex: idx,
+            lastPerformance: ex.lastPerformance ? String(ex.lastPerformance) : undefined,
+            progressionNote: ex.progressionNote ? String(ex.progressionNote) : undefined,
           }),
         );
 
@@ -334,52 +416,67 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 </div>
               </div>
 
-              <div className={mode === 'workout' ? 'grid grid-cols-2 gap-2.5' : ''}>
-                <label className="block text-xs text-muted space-y-1">
-                  <span className="font-semibold text-main">Dauer (Minuten)</span>
-                  <select
-                    value={durationMinutes}
-                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
-                  >
-                    {mode === 'daily_stretch' ? (
-                      <>
-                        <option value={5}>5 Min (Kurz & knackig)</option>
-                        <option value={10}>10 Min (Ideal täglich)</option>
-                        <option value={15}>15 Min (Ausführlich)</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value={30}>30 Min (Kurz)</option>
-                        <option value={45}>45 Min (Standard)</option>
-                        <option value={60}>60 Min (Ausführlich)</option>
-                        <option value={75}>75 Min (Lang)</option>
-                      </>
-                    )}
-                  </select>
-                </label>
+              {mode === 'workout' && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-main">
+                      Wo trainierst du? (Equipment)
+                    </span>
+                    <span className="text-[11px] text-muted">
+                      {locationExercises.length} Übungen im Pool
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {LOCATION_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setLocation(opt.key)}
+                        className={`p-2 rounded-xl text-left border transition-colors ${
+                          location === opt.key
+                            ? 'bg-brand-primary/12 border-brand-primary text-main'
+                            : 'bg-surface-alt border-border text-muted hover:text-main'
+                        }`}
+                      >
+                        <div
+                          className={`text-xs font-bold ${
+                            location === opt.key ? 'text-brand-primary' : 'text-main'
+                          }`}
+                        >
+                          {opt.label}
+                        </div>
+                        <div className="text-[10px] leading-tight mt-0.5 text-muted">
+                          {opt.shortDesc}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                {mode === 'workout' && (
-                  <label className="text-xs text-muted space-y-1">
-                    <span className="font-semibold text-main">Equipment</span>
-                    <select
-                      value={equipment}
-                      onChange={(e) => setEquipment(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
-                    >
-                      <option value="Gym (Langhantel, Kurzhanteln, Kabelzug, Maschinen)">
-                        Fitnessstudio
-                      </option>
-                      <option value="Zuhause (Kurzhanteln bis 20 kg, Körpergewicht)">
-                        Zuhause (Kurzhanteln)
-                      </option>
-                      <option value="Nur Körpergewicht & Matte">
-                        Nur Körpergewicht
-                      </option>
-                    </select>
-                  </label>
-                )}
-              </div>
+              <label className="block text-xs text-muted space-y-1">
+                <span className="font-semibold text-main">Dauer (Minuten)</span>
+                <select
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl bg-surface-alt border border-border text-sm text-main"
+                >
+                  {mode === 'daily_stretch' ? (
+                    <>
+                      <option value={5}>5 Min (Kurz & knackig)</option>
+                      <option value={10}>10 Min (Ideal täglich)</option>
+                      <option value={15}>15 Min (Ausführlich)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value={30}>30 Min (Kurz)</option>
+                      <option value={45}>45 Min (Standard)</option>
+                      <option value={60}>60 Min (Ausführlich)</option>
+                      <option value={75}>75 Min (Lang)</option>
+                    </>
+                  )}
+                </select>
+              </label>
 
               <div className="space-y-1.5">
                 <span className="text-xs font-bold text-main">
@@ -454,26 +551,38 @@ export const AiCoachModal: React.FC<AiCoachModalProps> = ({
                 <p className="text-xs text-muted mt-0.5">{workoutResult.template.description}</p>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {workoutResult.template.exercises.map((te, idx) => (
                   <div
                     key={`${te.exerciseId}_${idx}`}
-                    className="rounded-xl bg-surface-alt border border-border/70 px-2.5 py-2 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-xl bg-surface-alt border border-border/70 p-2.5 flex items-start gap-2.5 text-xs"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <ExercisePreviewButton
-                        exercise={exMap.get(te.exerciseId)}
-                        fallbackName={te.exerciseId}
-                        size="sm"
-                      />
-                      <span className="font-semibold text-main truncate">
-                        {exMap.get(te.exerciseId)?.name ?? te.exerciseId}
-                      </span>
+                    <ExercisePreviewButton
+                      exercise={exMap.get(te.exerciseId)}
+                      fallbackName={te.exerciseId}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-main truncate">
+                          {exMap.get(te.exerciseId)?.name ?? te.exerciseId}
+                        </span>
+                        <span className="font-bold text-main flex-shrink-0">
+                          {te.targetSets}× {te.targetRepsMin}–{te.targetRepsMax}
+                          {te.startingWeightKg > 0 ? ` · ${te.startingWeightKg} kg` : ''}
+                        </span>
+                      </div>
+                      {te.lastPerformance && (
+                        <div className="text-[11px] text-muted">
+                          Letztes Mal: {te.lastPerformance}
+                        </div>
+                      )}
+                      {te.progressionNote && (
+                        <div className="text-[11px] font-medium text-emerald-700">
+                          Heute: {te.progressionNote}
+                        </div>
+                      )}
                     </div>
-                    <span className="text-muted flex-shrink-0">
-                      {te.targetSets}× {te.targetRepsMin}–{te.targetRepsMax} ·{' '}
-                      {te.startingWeightKg} kg
-                    </span>
                   </div>
                 ))}
               </div>

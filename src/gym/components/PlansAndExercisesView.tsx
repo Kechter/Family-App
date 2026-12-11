@@ -5,19 +5,27 @@ import {
   Edit3,
   Play,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
 import { useGym } from '../context/GymContext';
 import { ExercisePreviewButton } from './ExercisePreviewButton';
-import { CATEGORY_LABELS_DE, MUSCLE_LABELS_DE } from '../data/defaultData';
+import {
+  CATEGORY_LABELS_DE,
+  DEFAULT_EXERCISES,
+  getExerciseLocations,
+  LOCATION_SHORT_DE,
+  MUSCLE_LABELS_DE,
+} from '../data/defaultData';
 import { downloadTextFile, exportTemplateToTcx } from '../lib/gymLogic';
 import type {
   Exercise,
   ExerciseCategory,
   MuscleGroup,
   TemplateExercise,
+  TrainingLocation,
   WorkoutTemplate,
 } from '../types';
 
@@ -28,11 +36,18 @@ interface PlansAndExercisesViewProps {
 export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
   onStartTemplate,
 }) => {
-  const { state, saveTemplate, deleteTemplate, saveExercise, deleteExercise } =
-    useGym();
+  const {
+    state,
+    saveTemplate,
+    deleteTemplate,
+    saveExercise,
+    deleteExercise,
+    restoreDefaultExercises,
+  } = useGym();
   const [subTab, setSubTab] = useState<'plans' | 'exercises'>('plans');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ExerciseCategory | 'all'>('all');
+  const [locationFilter, setLocationFilter] = useState<TrainingLocation | 'all'>('all');
 
   // Template editor modal state
   const [editingTemplate, setEditingTemplate] = useState<WorkoutTemplate | null>(null);
@@ -48,6 +63,9 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
     const q = search.trim().toLowerCase();
     return state.exercises.filter((e) => {
       if (categoryFilter !== 'all' && e.category !== categoryFilter) return false;
+      if (locationFilter !== 'all' && !getExerciseLocations(e).includes(locationFilter)) {
+        return false;
+      }
       if (!q) return true;
       return (
         e.name.toLowerCase().includes(q) ||
@@ -55,7 +73,12 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
         e.primaryMuscles.some((m) => MUSCLE_LABELS_DE[m].toLowerCase().includes(q))
       );
     });
-  }, [state.exercises, search, categoryFilter]);
+  }, [state.exercises, search, categoryFilter, locationFilter]);
+
+  const missingDefaultsCount = useMemo(() => {
+    const ids = new Set(state.exercises.map((e) => e.id));
+    return DEFAULT_EXERCISES.filter((e) => !ids.has(e.id)).length;
+  }, [state.exercises]);
 
   const openNewTemplate = () => {
     setEditingTemplate({
@@ -91,6 +114,7 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
       secondaryMuscles: [],
       isUnilateral: false,
       requiresDumbbell: false,
+      locations: ['gym', 'home'],
       notes: '',
       isDefault: false,
     });
@@ -292,6 +316,35 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
             ))}
           </div>
 
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {(['all', 'gym', 'home', 'bodyweight'] as const).map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  onClick={() => setLocationFilter(loc)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
+                    locationFilter === loc
+                      ? 'bg-slate-800 text-white border-slate-800'
+                      : 'bg-surface-alt text-muted border-border'
+                  }`}
+                >
+                  {loc === 'all' ? 'Alle Orte' : LOCATION_SHORT_DE[loc]}
+                </button>
+              ))}
+            </div>
+            {missingDefaultsCount > 0 && (
+              <button
+                type="button"
+                onClick={restoreDefaultExercises}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-border bg-surface text-muted hover:text-main"
+              >
+                <RotateCcw className="w-3 h-3" />
+                +{missingDefaultsCount} Standard laden
+              </button>
+            )}
+          </div>
+
           <div className="space-y-2">
             {filteredExercises.map((ex) => (
               <div
@@ -316,6 +369,14 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
                           {MUSCLE_LABELS_DE[m]}
                         </span>
                       ))}
+                      {getExerciseLocations(ex).map((loc) => (
+                        <span
+                          key={loc}
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 font-medium"
+                        >
+                          {LOCATION_SHORT_DE[loc]}
+                        </span>
+                      ))}
                     </div>
                     {ex.notes && (
                       <p className="text-xs text-muted leading-snug">{ex.notes}</p>
@@ -325,26 +386,33 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button
                     type="button"
-                    onClick={() => setEditingExercise({ ...ex })}
+                    onClick={() =>
+                      setEditingExercise({
+                        ...ex,
+                        locations: getExerciseLocations(ex),
+                      })
+                    }
                     className="p-1.5 rounded-lg text-muted hover:text-main hover:bg-surface-alt"
                     title="Bearbeiten"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
-                  {!ex.isDefault && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(`Übung "${ex.name}" löschen?`)) {
-                          deleteExercise(ex.id);
-                        }
-                      }}
-                      className="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-surface-alt"
-                      title="Löschen"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Übung "${ex.name}" aus deinem Repertoire entfernen? Die KI wird sie dann nicht mehr vorschlagen.`
+                        )
+                      ) {
+                        deleteExercise(ex.id);
+                      }
+                    }}
+                    className="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-surface-alt"
+                    title="Aus Repertoire löschen"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -613,6 +681,38 @@ export const PlansAndExercisesView: React.FC<PlansAndExercisesViewProps> = ({
                     ))}
                   </select>
                 </label>
+              </div>
+              <div className="space-y-1.5">
+                <span className="text-xs text-muted block">Wo ist diese Übung machbar?</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['gym', 'home', 'bodyweight'] as const).map((loc) => {
+                    const current = getExerciseLocations(editingExercise);
+                    const active = current.includes(loc);
+                    return (
+                      <button
+                        key={loc}
+                        type="button"
+                        onClick={() => {
+                          const next = active
+                            ? current.filter((l) => l !== loc)
+                            : [...current, loc];
+                          if (next.length === 0) return;
+                          setEditingExercise({
+                            ...editingExercise,
+                            locations: next,
+                          });
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                          active
+                            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700'
+                            : 'bg-surface-alt border-border text-muted'
+                        }`}
+                      >
+                        {LOCATION_SHORT_DE[loc]}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <textarea
                 rows={3}

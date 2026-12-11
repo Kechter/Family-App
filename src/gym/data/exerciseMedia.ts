@@ -44,6 +44,10 @@ const EXERCISE_GIF_IDS: Record<string, string> = {
   ankle_dorsiflexion: 'calves/calf-stretch-with-hands-against-wall',
   couch_stretch: 'quads/intermediate-hip-flexor-and-quad-stretch',
   worlds_greatest_stretch: 'hamstrings/world-greatest-stretch',
+  bw_pushup: 'pectorals/push-up',
+  bw_squat_jump: 'glutes/jump-squat',
+  bw_split_squat: 'quads/split-squats',
+  bw_plank_pushup: 'abs/push-up-to-side-plank',
 };
 
 export function getExerciseMedia(exerciseId: string): ExerciseMedia | null {
