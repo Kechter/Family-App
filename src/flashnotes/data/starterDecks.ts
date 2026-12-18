@@ -1,12 +1,18 @@
 import ezAutomobileRaw from './ez_automobile.md?raw';
 import projekteInterviewRaw from './projekte_interview.md?raw';
 import codingInterviewRaw from './coding_interview.md?raw';
+import systemDesignRaw from './system_design.md?raw';
+import sqlDatenbankenRaw from './sql_datenbanken.md?raw';
+import gitDockerDevopsRaw from './git_docker_devops.md?raw';
 import allgemeinwissenRaw from './allgemeinwissen.md?raw';
 
 export type StarterDeckId =
   | 'ez_automobile'
   | 'projekte_interview'
   | 'coding_interview'
+  | 'system_design'
+  | 'sql_datenbanken'
+  | 'git_docker_devops'
   | 'allgemeinwissen';
 
 export type DeckGroupId = 'uni' | 'career' | 'general';
@@ -64,6 +70,39 @@ export const STARTER_DECKS: StarterDeckDefinition[] = [
     markdown: codingInterviewRaw,
   },
   {
+    id: 'system_design',
+    title: 'System Design & Architektur',
+    matchKeyword: 'system design',
+    icon: '🏗️',
+    color: '#EA580C',
+    group: 'career',
+    description: 'REST/GraphQL/WebSockets, Caching, Queues, JWT, CORS & CAP',
+    examDate: null,
+    markdown: systemDesignRaw,
+  },
+  {
+    id: 'sql_datenbanken',
+    title: 'SQL & Datenbanken',
+    matchKeyword: 'sql & datenbanken',
+    icon: '🗄️',
+    color: '#0284C7',
+    group: 'career',
+    description: 'JOINs, Indizes, EXPLAIN, ACID, Postgres & Supabase RLS',
+    examDate: null,
+    markdown: sqlDatenbankenRaw,
+  },
+  {
+    id: 'git_docker_devops',
+    title: 'Git, Docker & DevOps',
+    matchKeyword: 'git, docker',
+    icon: '🛠️',
+    color: '#4F46E5',
+    group: 'career',
+    description: 'Rebase vs. Merge, Multi-Stage Dockerfiles, CI/CD & Secrets',
+    examDate: null,
+    markdown: gitDockerDevopsRaw,
+  },
+  {
     id: 'allgemeinwissen',
     title: 'Allgemeinwissen',
     matchKeyword: 'allgemeinwissen',
@@ -95,7 +134,11 @@ export function classifyDocumentGroup(title: string): DeckGroupId {
     lower.includes('projekt') ||
     lower.includes('leetcode') ||
     lower.includes('angular') ||
-    lower.includes('typescript')
+    lower.includes('typescript') ||
+    lower.includes('system design') ||
+    lower.includes('sql') ||
+    lower.includes('docker') ||
+    lower.includes('git')
   ) {
     return 'career';
   }

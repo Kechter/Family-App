@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,6 +6,8 @@ import {
   Bot,
   CheckCircle2,
   Clock,
+  Cloud,
+  CloudOff,
   Code2,
   Eye,
   Flame,
@@ -17,10 +19,12 @@ import {
   Sparkles,
   Target,
   Trophy,
+  Volume2,
   Wand2,
   Zap,
 } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
+import { useApp } from '../context/AppContext';
 import {
   CODING_SKILLS,
   type CodingChallenge,
@@ -34,13 +38,17 @@ import {
   getTopWeaknesses,
   isChallengeDue,
   loadDojoState,
+  mergeDojoStates,
   pickNextRecommendedChallenge,
+  pullCodingDojoFromCloud,
+  pushCodingDojoToCloud,
   recordCodingAttempt,
   saveDojoState,
   type CodingDojoState,
   type CodingReviewResult,
 } from '../lib/codingDojoStore';
 import { createId } from '../lib/id';
+import { isSpeechSupported, speakText, stopSpeech } from '../lib/speech';
 
 const LANG_LABELS: Record<CodingLanguage, string> = {
   typescript: 'TypeScript',
@@ -58,9 +66,18 @@ const SKILL_IDS = new Set<CodingSkillId>([
 ]);
 
 export const CodingDojoView: React.FC = () => {
+  const { authUser } = useApp();
   const [dojo, setDojo] = useState<CodingDojoState>(() => loadDojoState());
   const [activeChallengeId, setActiveChallengeId] = useState<string | null>(null);
-  const [expandedSkillId, setExpandedSkillId] = useState<CodingSkillId>('arrays');
+  const [expandedSkillId, setExpandedSkillId] = useState<CodingSkillId | null>('arrays');
+  const [cloudSyncState, setCloudSyncState] = useState<'local' | 'syncing' | 'synced' | 'error'>(
+    authUser ? 'syncing' : 'local',
+  );
+  const skipNextPushRef = useRef(false);
+  const syncedUserRef = useRef<string | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+  const speechSupported = useMemo(() => isSpeechSupported(), []);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   // Editor state
   const [code, setCode] = useState<string>('');
@@ -79,6 +96,76 @@ export const CodingDojoView: React.FC = () => {
   useEffect(() => {
     saveDojoState(dojo);
   }, [dojo]);
+
+  useEffect(() => () => stopSpeech(), []);
+
+  // Cloud Sync: pull & merge on auth
+  useEffect(() => {
+    if (!authUser) {
+      syncedUserRef.current = null;
+      setCloudSyncState('local');
+      return;
+    }
+    if (syncedUserRef.current === authUser.id) return;
+    syncedUserRef.current = authUser.id;
+    let cancelled = false;
+    setCloudSyncState('syncing');
+
+    pullCodingDojoFromCloud(authUser.id)
+      .then((remote) => {
+        if (cancelled) return;
+        if (remote) {
+          skipNextPushRef.current = true;
+          setDojo((local) => mergeDojoStates(local, remote));
+        } else {
+          void pushCodingDojoToCloud(authUser.id, loadDojoState()).catch(() => {});
+        }
+        setCloudSyncState('synced');
+      })
+      .catch(() => {
+        if (!cancelled) setCloudSyncState('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser]);
+
+  // Cloud Sync: debounced push on dojo changes
+  useEffect(() => {
+    if (!authUser || syncedUserRef.current !== authUser.id) return;
+    if (skipNextPushRef.current) {
+      skipNextPushRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setCloudSyncState('syncing');
+      pushCodingDojoToCloud(authUser.id, dojo)
+        .then(() => setCloudSyncState('synced'))
+        .catch(() => setCloudSyncState('error'));
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [dojo, authUser]);
+
+  const insertSnippetAtCursor = (snippet: string) => {
+    const el = editorRef.current;
+    if (!el) {
+      setCode((prev) => prev + snippet);
+      return;
+    }
+    const start = el.selectionStart ?? code.length;
+    const end = el.selectionEnd ?? code.length;
+    const next = `${code.slice(0, start)}${snippet}${code.slice(end)}`;
+    setCode(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorPos =
+        snippet === '{}' || snippet === '()' || snippet === '[]'
+          ? start + 1
+          : start + snippet.length;
+      el.selectionStart = el.selectionEnd = cursorPos;
+    });
+  };
 
   const allChallenges = useMemo(() => getAllChallenges(dojo), [dojo]);
   const activeChallenge = useMemo(
@@ -112,7 +199,11 @@ export const CodingDojoView: React.FC = () => {
   };
 
   const handleLanguageChange = (nextLang: CodingLanguage) => {
-    setDojo((prev) => ({ ...prev, language: nextLang }));
+    setDojo((prev) => ({
+      ...prev,
+      updatedAt: new Date().toISOString(),
+      language: nextLang,
+    }));
     if (activeChallenge) {
       const savedCode = dojo.progress[activeChallenge.id]?.lastCodeByLang?.[nextLang];
       setCode(savedCode || activeChallenge.starterCode[nextLang]);
@@ -275,6 +366,7 @@ export const CodingDojoView: React.FC = () => {
 
       setDojo((prev) => ({
         ...prev,
+        updatedAt: new Date().toISOString(),
         customChallenges: [newChallenge, ...prev.customChallenges],
       }));
       setExpandedSkillId(safeSkillId);
@@ -353,9 +445,37 @@ export const CodingDojoView: React.FC = () => {
             )}
           </div>
 
-          <h2 className="mt-2.5 text-lg font-bold text-slate-900 dark:text-white">
-            {activeChallenge.title}
-          </h2>
+          <div className="mt-2.5 flex items-start justify-between gap-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              {activeChallenge.title}
+            </h2>
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSpeaking) {
+                    stopSpeech();
+                    setIsSpeaking(false);
+                  } else {
+                    setIsSpeaking(true);
+                    const ok = speakText(
+                      `${activeChallenge.title}. ${activeChallenge.description}`,
+                      { onEnd: () => setIsSpeaking(false) },
+                    );
+                    if (!ok) setIsSpeaking(false);
+                  }
+                }}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold transition ${
+                  isSpeaking
+                    ? 'bg-sky-500 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                <span>{isSpeaking ? 'Stopp' : 'Vorlesen'}</span>
+              </button>
+            )}
+          </div>
           <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
             Konzept: {activeChallenge.concept} · Ziel: {activeChallenge.targetComplexity}
           </p>
@@ -427,39 +547,49 @@ export const CodingDojoView: React.FC = () => {
             </button>
           </div>
 
+          {/* Mobile quick-symbol helper bar for thumb coding */}
+          <div className="mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:hidden">
+            {['  ', '()', '{}', '[]', '=> ', ';', 'const ', 'return '].map((sym) => (
+              <button
+                key={sym}
+                type="button"
+                onClick={() => insertSnippetAtCursor(sym)}
+                className="shrink-0 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-800 active:bg-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                {sym === '  ' ? 'Tab' : sym.trim()}
+              </button>
+            ))}
+          </div>
+
           <textarea
-            rows={12}
+            ref={editorRef}
+            rows={11}
             spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Tab') {
                 e.preventDefault();
-                const target = e.currentTarget;
-                const start = target.selectionStart;
-                const end = target.selectionEnd;
-                const next = `${code.slice(0, start)}  ${code.slice(end)}`;
-                setCode(next);
-                requestAnimationFrame(() => {
-                  target.selectionStart = target.selectionEnd = start + 2;
-                });
+                insertSnippetAtCursor('  ');
               } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 e.preventDefault();
                 void handleReviewCode();
               }
             }}
-            className="w-full rounded-xl border border-slate-300 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100 focus:border-emerald-500 focus:outline-none dark:border-slate-700 sm:text-sm"
+            className="w-full rounded-xl border border-slate-300 bg-slate-950 p-3 font-mono text-[16px] leading-relaxed text-slate-100 focus:border-emerald-500 focus:outline-none dark:border-slate-700 sm:p-3.5 sm:text-sm"
           />
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-slate-500">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="hidden text-[11px] text-slate-500 sm:inline">
               Tab = 2 Leerzeichen · Strg+Enter = Gemini-Korrektur starten
             </span>
             <button
               type="button"
               disabled={reviewLoading}
               onClick={() => void handleReviewCode()}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50 sm:w-auto sm:py-2.5"
             >
               {reviewLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -592,11 +722,28 @@ export const CodingDojoView: React.FC = () => {
       <section className="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-sky-700 p-5 text-white shadow-md">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
-              <Code2 className="h-3.5 w-3.5" />
-              Code Dojo · Duolingo × LeetCode × FSRS
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+                <Code2 className="h-3.5 w-3.5" />
+                Code Dojo · Duolingo × LeetCode
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold">
+                {cloudSyncState === 'synced' ? (
+                  <>
+                    <Cloud className="h-3 w-3 text-emerald-300" /> Cloud Sync
+                  </>
+                ) : cloudSyncState === 'syncing' ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" /> Sync …
+                  </>
+                ) : (
+                  <>
+                    <CloudOff className="h-3 w-3 text-indigo-200" /> Lokal
+                  </>
+                )}
+              </span>
             </div>
-            <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">
+            <h1 className="mt-2 text-lg font-bold tracking-tight sm:text-2xl">
               Coden ohne AI-Krücke trainieren
             </h1>
             <p className="mt-1 text-xs text-indigo-100 sm:text-sm">
@@ -627,14 +774,14 @@ export const CodingDojoView: React.FC = () => {
         </div>
 
         {/* Language picker + Main Duolingo CTA */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+        <div className="mt-4 flex flex-col gap-3 border-t border-white/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5">
             {(['typescript', 'python', 'csharp'] as CodingLanguage[]).map((lang) => (
               <button
                 key={lang}
                 type="button"
                 onClick={() => handleLanguageChange(lang)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:flex-none sm:py-1.5 ${
                   dojo.language === lang
                     ? 'bg-white text-indigo-700 shadow-sm'
                     : 'bg-white/15 text-white hover:bg-white/25'
@@ -649,7 +796,7 @@ export const CodingDojoView: React.FC = () => {
             <button
               type="button"
               onClick={() => openChallenge(recommended.challenge)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-md transition hover:bg-emerald-300 active:scale-[0.99]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-4 py-3 text-sm font-bold text-slate-950 shadow-md transition hover:bg-emerald-300 active:scale-[0.99] sm:w-auto sm:py-2.5"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>Nächste Übung starten</span>
@@ -715,11 +862,11 @@ export const CodingDojoView: React.FC = () => {
             Erstellt eine maßgeschneiderte Übung basierend auf deinen Schwächen &amp; gemeisterten Themen.
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <select
               value={genFocus}
               onChange={(e) => setGenFocus(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[16px] font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:w-auto sm:py-1.5 sm:text-xs"
             >
               <option value="auto">Automatisch (nach Schwächen)</option>
               {CODING_SKILLS.map((s) => (
@@ -732,7 +879,7 @@ export const CodingDojoView: React.FC = () => {
             <select
               value={genDifficulty}
               onChange={(e) => setGenDifficulty(e.target.value as CodingDifficulty)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[16px] font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:w-auto sm:py-1.5 sm:text-xs"
             >
               <option value="easy">Easy (5–8 Min)</option>
               <option value="medium">Medium (10–15 Min)</option>
@@ -742,7 +889,7 @@ export const CodingDojoView: React.FC = () => {
               type="button"
               disabled={genLoading}
               onClick={() => void handleGenerateChallenge()}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-500 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-500 disabled:opacity-50 sm:ml-auto sm:w-auto sm:py-1.5"
             >
               {genLoading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -781,7 +928,7 @@ export const CodingDojoView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() =>
-                    setExpandedSkillId(isExpanded ? skill.id : skill.id)
+                    setExpandedSkillId(isExpanded ? null : skill.id)
                   }
                   className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
                 >

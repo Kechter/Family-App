@@ -144,6 +144,30 @@ export const ImportExportView: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportNotebookLm = (docId: string) => {
+    const doc = state.documents.find((d) => d.id === docId);
+    if (!doc) return;
+    const rawMd = exportDocumentToRemNoteMarkdown(doc, state.nodes);
+    const cleaned = rawMd
+      .split('\n')
+      .map((line) => {
+        const trimmed = line.trim();
+        if (trimmed.includes('>>')) {
+          const [q, a] = trimmed.replace(/^-\s*/, '').split('>>');
+          return `Frage: ${q.trim()}\nAntwort: ${(a ?? '').trim()}\n`;
+        }
+        return line;
+      })
+      .join('\n');
+    const blob = new Blob([cleaned], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${doc.title.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')}_NotebookLM.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleExportJson = () => {
     const json = JSON.stringify(state, null, 2);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
@@ -392,14 +416,25 @@ export const ImportExportView: React.FC = () => {
                   </div>
                   <div className="text-xs text-slate-500">{count} Karten</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleExportMd(doc.id)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  .md Export
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleExportNotebookLm(doc.id)}
+                    title="Als saubere Text-Quelle für Google NotebookLM Audio-Overviews exportieren"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    NotebookLM
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExportMd(doc.id)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    .md
+                  </button>
+                </div>
               </div>
             );
           })}

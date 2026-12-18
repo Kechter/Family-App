@@ -122,38 +122,45 @@ export const AppShell: React.FC<AppShellProps> = ({
   const navItems: Array<{
     tab: AppTab;
     label: string;
+    shortLabel: string;
     icon: React.ReactNode;
     badge?: number;
   }> = [
     {
       tab: 'notes',
       label: 'Notizen',
+      shortLabel: 'Notizen',
       icon: <BookOpen className="h-5 w-5" />,
     },
     {
       tab: 'study',
       label: 'Lernen',
+      shortLabel: 'Lernen',
       icon: <GraduationCap className="h-5 w-5" />,
       badge: activeDocDue > 0 ? activeDocDue : undefined,
     },
     {
       tab: 'coding',
       label: 'Coding',
+      shortLabel: 'Coding',
       icon: <Code2 className="h-5 w-5" />,
     },
     {
       tab: 'exam',
       label: 'Klausur',
+      shortLabel: 'Klausur',
       icon: <FileCheck2 className="h-5 w-5" />,
     },
     {
       tab: 'import',
       label: 'Import',
+      shortLabel: 'Import',
       icon: <FileUp className="h-5 w-5" />,
     },
     {
       tab: 'settings',
       label: 'Sync & Setup',
+      shortLabel: 'Sync',
       icon: <Settings className="h-5 w-5" />,
     },
   ];
@@ -476,7 +483,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={item.tab}
                   type="button"
                   onClick={() => setActiveTab(item.tab)}
-                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] font-semibold leading-tight transition ${
                     active
                       ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
                       : 'text-slate-500 dark:text-slate-400'
@@ -490,7 +497,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       </span>
                     )}
                   </div>
-                  <span>{item.label}</span>
+                  <span className="max-w-full truncate">{item.shortLabel}</span>
                 </button>
               );
             })}

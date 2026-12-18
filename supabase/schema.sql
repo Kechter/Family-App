@@ -827,3 +827,43 @@ create policy "gym_garmin_sync_upsert_admin_own" on public.gym_garmin_sync
       where p.id = (select auth.uid()) and p.role = 'admin'
     )
   );
+
+-- -----------------------------------------------------------------------------
+-- FlashNotes Code Dojo Cloud Sync State
+-- -----------------------------------------------------------------------------
+create table if not exists public.fn_coding_dojo_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  state_json jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.fn_coding_dojo_state enable row level security;
+
+drop policy if exists "fn_coding_dojo_select_own" on public.fn_coding_dojo_state;
+create policy "fn_coding_dojo_select_own"
+  on public.fn_coding_dojo_state
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "fn_coding_dojo_insert_own" on public.fn_coding_dojo_state;
+create policy "fn_coding_dojo_insert_own"
+  on public.fn_coding_dojo_state
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "fn_coding_dojo_update_own" on public.fn_coding_dojo_state;
+create policy "fn_coding_dojo_update_own"
+  on public.fn_coding_dojo_state
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "fn_coding_dojo_delete_own" on public.fn_coding_dojo_state;
+create policy "fn_coding_dojo_delete_own"
+  on public.fn_coding_dojo_state
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);

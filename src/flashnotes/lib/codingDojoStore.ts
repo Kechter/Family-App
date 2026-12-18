@@ -1,3 +1,4 @@
+import { getSupabaseClient } from '../../lib/supabaseClient';
 import {
   CODING_SKILLS,
   STARTER_CODING_CHALLENGES,
@@ -37,6 +38,7 @@ export interface ChallengeProgress {
 
 export interface CodingDojoState {
   version: 1;
+  updatedAt?: string;
   language: CodingLanguage;
   xp: number;
   streakDays: number;
@@ -67,6 +69,7 @@ export function loadDojoState(): CodingDojoState {
     const parsed = JSON.parse(raw) as Partial<CodingDojoState>;
     return {
       version: 1,
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
       language:
         parsed.language === 'python' || parsed.language === 'csharp'
           ? parsed.language
@@ -91,6 +94,94 @@ export function saveDojoState(state: CodingDojoState): void {
     window.localStorage.setItem(CODING_DOJO_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // ignore quota errors
+  }
+}
+
+export function mergeDojoStates(
+  local: CodingDojoState,
+  remote: CodingDojoState,
+): CodingDojoState {
+  const localTs = local.updatedAt ? Date.parse(local.updatedAt) : 0;
+  const remoteTs = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+  const newer = remoteTs >= localTs ? remote : local;
+  const older = remoteTs >= localTs ? local : remote;
+
+  const mergedProgress: Record<string, ChallengeProgress> = { ...older.progress };
+  for (const [id, p] of Object.entries(newer.progress)) {
+    const prev = mergedProgress[id];
+    if (!prev || p.attempts >= prev.attempts) {
+      mergedProgress[id] = p;
+    }
+  }
+
+  const customById = new Map<string, CodingChallenge>();
+  for (const ch of [...older.customChallenges, ...newer.customChallenges]) {
+    customById.set(ch.id, ch);
+  }
+
+  return {
+    version: 1,
+    updatedAt: newer.updatedAt ?? new Date().toISOString(),
+    language: newer.language,
+    xp: Math.max(local.xp, remote.xp),
+    streakDays: Math.max(local.streakDays, remote.streakDays),
+    lastPracticeDate:
+      (remote.lastPracticeDate ?? '') >= (local.lastPracticeDate ?? '')
+        ? remote.lastPracticeDate
+        : local.lastPracticeDate,
+    progress: mergedProgress,
+    weaknessCounts: { ...older.weaknessCounts, ...newer.weaknessCounts },
+    customChallenges: Array.from(customById.values()),
+  };
+}
+
+export async function pullCodingDojoFromCloud(
+  userId: string,
+): Promise<CodingDojoState | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  const { data, error } = await client
+    .from('fn_coding_dojo_state')
+    .select('state_json, updated_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data?.state_json) return null;
+  const raw = data.state_json as Partial<CodingDojoState>;
+  return {
+    version: 1,
+    updatedAt: typeof data.updated_at === 'string' ? data.updated_at : raw.updatedAt,
+    language:
+      raw.language === 'python' || raw.language === 'csharp'
+        ? raw.language
+        : 'typescript',
+    xp: Number(raw.xp) || 0,
+    streakDays: Number(raw.streakDays) || 0,
+    lastPracticeDate: raw.lastPracticeDate ?? null,
+    progress: raw.progress ?? {},
+    weaknessCounts: raw.weaknessCounts ?? {},
+    customChallenges: Array.isArray(raw.customChallenges)
+      ? raw.customChallenges
+      : [],
+  };
+}
+
+export async function pushCodingDojoToCloud(
+  userId: string,
+  state: CodingDojoState,
+): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) return;
+  const nowIso = state.updatedAt ?? new Date().toISOString();
+  const { error } = await client.from('fn_coding_dojo_state').upsert(
+    {
+      user_id: userId,
+      state_json: { ...state, updatedAt: nowIso },
+      updated_at: nowIso,
+    },
+    { onConflict: 'user_id' },
+  );
+  if (error) {
+    throw error;
   }
 }
 
@@ -289,6 +380,7 @@ export function recordCodingAttempt(
 
   return {
     ...state,
+    updatedAt: now.toISOString(),
     xp: state.xp + xpGain,
     streakDays: computeNextStreak(state.lastPracticeDate, state.streakDays, now),
     lastPracticeDate: todayIsoDate(now),

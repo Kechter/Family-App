@@ -16,6 +16,8 @@ import {
   Sparkles,
   Trophy,
   Undo2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabaseClient';
@@ -23,6 +25,7 @@ import { useApp } from '../context/AppContext';
 import { buildStudyQueue, previewCardRatings } from '../lib/fsrsEngine';
 import { createId } from '../lib/id';
 import { groupNodesByParent, parseNodeCards } from '../lib/remnoteParser';
+import { isSpeechSupported, speakText, stopSpeech } from '../lib/speech';
 import type {
   CardKind,
   FlashcardRecord,
@@ -252,6 +255,10 @@ export function StudySession() {
   const [coachLoading, setCoachLoading] = useState<boolean>(false);
   const [coachError, setCoachError] = useState<string | null>(null);
   const [coachFeedback, setCoachFeedback] = useState<AiCoachFeedback | null>(null);
+  const [audioAutoEnabled, setAudioAutoEnabled] = useState<boolean>(false);
+  const [speechRate, setSpeechRate] = useState<number>(1.05);
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const speechSupported = useMemo(() => isSpeechSupported(), []);
   const [requeueCounts, setRequeueCounts] = useState<Record<string, number>>({});
   const [completedUniqueIds, setCompletedUniqueIds] = useState<string[]>([]);
   const [missedCardIds, setMissedCardIds] = useState<string[]>([]);
@@ -396,13 +403,48 @@ export function StudySession() {
 
   const isMcActive = Boolean(mcOptions && mcOptions.length >= 3);
 
-  // Reset AI Coach input when switching to a different card
+  // Reset AI Coach input & stop speech when switching to a different card
   useEffect(() => {
     setCoachAnswer('');
     setCoachError(null);
     setCoachFeedback(null);
     setCoachLoading(false);
+    stopSpeech();
+    setIsSpeaking(false);
   }, [currentItem?.sessionItemId]);
+
+  // Stop speech when leaving study session
+  useEffect(() => () => stopSpeech(), []);
+
+  // Auto-read front on new card and back on reveal when Audio mode is ON
+  useEffect(() => {
+    if (!audioAutoEnabled || !speechSupported || !currentItem || isComplete) return;
+    const textToRead = isRevealed ? currentItem.data.back : currentItem.data.front;
+    setIsSpeaking(true);
+    const ok = speakText(textToRead, {
+      rate: speechRate,
+      onEnd: () => setIsSpeaking(false),
+    });
+    if (!ok) setIsSpeaking(false);
+  }, [audioAutoEnabled, speechSupported, currentItem, isRevealed, isComplete, speechRate]);
+
+  const handleSpeakCurrent = useCallback(() => {
+    if (!currentItem || !speechSupported) return;
+    if (isSpeaking) {
+      stopSpeech();
+      setIsSpeaking(false);
+      return;
+    }
+    const textToRead = isRevealed
+      ? `${currentItem.data.front}. Antwort: ${currentItem.data.back}`
+      : currentItem.data.front;
+    setIsSpeaking(true);
+    const ok = speakText(textToRead, {
+      rate: speechRate,
+      onEnd: () => setIsSpeaking(false),
+    });
+    if (!ok) setIsSpeaking(false);
+  }, [currentItem, speechSupported, isSpeaking, isRevealed, speechRate]);
 
   const handleAskAiCoach = useCallback(async () => {
     if (!currentItem || coachLoading) return;
@@ -924,7 +966,7 @@ export function StudySession() {
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <div className="hidden min-w-0 flex-wrap items-center gap-1.5 sm:flex">
                 <span className="truncate rounded-lg bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 sm:px-2.5 sm:py-1 sm:text-xs">
                   {MODE_LABELS[activeStudyConfig.mode]}
                 </span>
@@ -937,6 +979,33 @@ export function StudySession() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              {speechSupported && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !audioAutoEnabled;
+                    setAudioAutoEnabled(next);
+                    if (!next) {
+                      stopSpeech();
+                      setIsSpeaking(false);
+                    }
+                  }}
+                  title="Auto-Vorlesen: Frage und Antwort automatisch vorlesen lassen"
+                  className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition sm:h-9 sm:px-2.5 sm:text-xs ${
+                    audioAutoEnabled
+                      ? 'border-sky-400 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {audioAutoEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">Audio</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
@@ -952,7 +1021,8 @@ export function StudySession() {
                 }`}
               >
                 <Bot className="h-3.5 w-3.5" />
-                <span>KI-Coach</span>
+                <span className="sm:hidden">KI</span>
+                <span className="hidden sm:inline">KI-Coach</span>
               </button>
 
               <button
@@ -969,7 +1039,8 @@ export function StudySession() {
                     : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
-                <span>{adaptiveMcEnabled ? 'MC → Frei' : 'Nur Frei'}</span>
+                <span className="sm:hidden">{adaptiveMcEnabled ? 'MC' : 'Frei'}</span>
+                <span className="hidden sm:inline">{adaptiveMcEnabled ? 'MC → Frei' : 'Nur Frei'}</span>
               </button>
 
               <button
@@ -1096,6 +1167,37 @@ export function StudySession() {
                 </nav>
 
                 <div className="flex items-center gap-1.5">
+                  {speechSupported && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSpeakCurrent();
+                      }}
+                      title={isSpeaking ? 'Vorlesen stoppen' : 'Karte vorlesen'}
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition sm:px-2.5 sm:text-[11px] ${
+                        isSpeaking
+                          ? 'bg-sky-500 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      <Volume2 className="h-3 w-3" />
+                      <span>{isSpeaking ? 'Stopp' : 'Vorlesen'}</span>
+                    </button>
+                  )}
+                  {audioAutoEnabled && speechSupported && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSpeechRate((r) => (r < 1.15 ? 1.25 : r < 1.35 ? 1.45 : 1.0));
+                      }}
+                      title="Vorlese-Tempo wechseln"
+                      className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                    >
+                      {speechRate.toFixed(1)}×
+                    </button>
+                  )}
                   {currentItem.isRetry && (
                     <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 sm:px-2.5 sm:text-[11px]">
                       Erneut
@@ -1204,8 +1306,8 @@ export function StudySession() {
                       }
                     }}
                     placeholder="Erkläre es in eigenen Worten oder schreibe deinen TypeScript/Python-Code … (Strg+Enter zum Prüfen)"
-                    className={`w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 ${
-                      codeFontEnabled ? 'font-mono text-xs' : ''
+                    className={`w-full rounded-xl border border-slate-200 bg-white p-2.5 text-[16px] text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:text-sm ${
+                      codeFontEnabled ? 'font-mono sm:text-xs' : ''
                     }`}
                   />
 
