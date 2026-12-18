@@ -328,4 +328,91 @@ export const EZ_MOCK_EXAMS: MockExam[] = [
       },
     ],
   },
+  {
+    id: 'ez_mock_3',
+    title: 'Rechen-Sprint: Wdh-Fragen & Formeln (30 Min)',
+    subtitle: 'Kompakter Rechenteil aus Wdh-Fragen.pdf: EDF-WCRT, FlexRay FTM, CAN Bit-Stuffing & Clock Sync',
+    targetDateLabel: '07.01.2027',
+    durationMinutes: 30,
+    totalPoints: 40,
+    difficulty: 'Übungsklausur',
+    questions: [
+      {
+        id: 'e3_q1',
+        number: 1,
+        chapter: '2. Scheduling Basics',
+        title: 'EDF-Planbarkeit & WCRT über die Hyperperiode',
+        points: 10,
+        prompt:
+          'Gegeben sind drei periodische Tasks unter EDF mit D_i = T_i:\n' +
+          '• T1: T = 4, C = 1\n' +
+          '• T2: T = 6, C = 2\n' +
+          '• T3: T = 12, C = 4\n\n' +
+          'a) Prüfen Sie die Planbarkeit unter EDF und bestimmen Sie die Hyperperiode H. (4 P.)\n' +
+          'b) Erklären Sie, warum die klassische statische RTA bei EDF nicht direkt anwendbar ist, und wie stattdessen die Worst-Case Response Time (WCRT) einer Task ermittelt wird. (6 P.)',
+        modelSolution:
+          'a) Auslastung U = 1/4 + 2/6 + 4/12 = 0,25 + 0,333 + 0,333 = 0,917 ≤ 1,0. Da D_i = T_i gilt, ist die Taskmenge unter EDF garantiert planbar. Hyperperiode H = kgV(4, 6, 12) = 12.\n' +
+          'b) Bei EDF ändern sich die Prioritäten dynamisch zur Laufzeit abhängig von der aktuellen absoluten Deadline – es gibt keine feste Menge höherpriorer Tasks hp(i). Daher ermittelt man die WCRT über eine Simulation bzw. ein Gantt-Diagramm über die gesamte Hyperperiode H = kgV(T_i) und liest die maximale Antwortzeit aller Instanzen der Task ab.',
+        gradingCriteria:
+          'a) U = 0,917 ≤ 1,0 (2 P.), H = 12 (2 P.). b) Dynamische Prioritäten / kein festes hp(i) (3 P.), Simulation/Gantt über Hyperperiode (3 P.).',
+      },
+      {
+        id: 'e3_q2',
+        number: 2,
+        chapter: '5. Verteilte Systeme',
+        title: 'FlexRay Fault-Tolerant Midpoint (FTM) mit 10 Sync-Frames',
+        points: 10,
+        prompt:
+          'Ein FlexRay-Knoten empfängt in einem Zyklus 10 Sync-Frames und misst folgende lokale Abweichungen (in Microticks):\n' +
+          '6, 3, -1, 0, -4, 5, 1, 3, -2, 5\n\n' +
+          'a) Berechnen Sie Schritt für Schritt den FTM-Korrekturwert (Sortieren, Streichen der Extremwerte, Midpoint). (6 P.)\n' +
+          'b) In welchem Segment und in welchen Zyklen (gerade/ungerade) wird die Offset-Korrektur angewendet, und wie wird die Steigungskorrektur (Rate Correction) verteilt? (4 P.)',
+        modelSolution:
+          'a) Sortierte Werte: -4, -2, -1, 0, 1, 3, 3, 5, 5, 6.\n' +
+          'Da ≥ 8 Sync-Frames vorliegen (hier 10), werden die 2 kleinsten (-4, -2) und die 2 größten (5, 6) Werte gestrichen.\n' +
+          'Verbleibende Werte: -1, 0, 1, 3, 3, 5.\n' +
+          'FTM-Midpoint = (min + max) / 2 = (-1 + 5) / 2 = +2 Microticks.\n' +
+          'b) Die Offset-Korrektur erfolgt in der Network Idle Time (NIT) ungerader Zyklen; die Steigungskorrektur wird gleichmäßig über den nächsten geraden und ungeraden Zyklus verteilt.',
+        gradingCriteria:
+          'a) Korrekt sortiert (1 P.), richtige Regel k=2 ab 8 Frames (2 P.), Restwerte -1..5 (1 P.), Midpoint = +2 (2 P.). b) NIT in ungeraden Zyklen (2 P.), Rate Correction über geraden + ungeraden Zyklus (2 P.).',
+      },
+      {
+        id: 'e3_q3',
+        number: 3,
+        chapter: '5. Verteilte Systeme',
+        title: 'CAN 11-Bit Worst-Case-Übertragungsdauer & Bit-Stuffing',
+        points: 10,
+        prompt:
+          'Ein Standard-CAN-Datenframe (11-Bit-ID) trägt DF = 8 Byte Nutzdaten auf einem 500 kbit/s Bus.\n\n' +
+          'a) Berechnen Sie mit der Vorlesungsformel die maximale Anzahl Stuff-Bits, die maximale Gesamtlänge in Bit sowie die Worst-Case-Übertragungsdauer C_i in Millisekunden. (6 P.)\n' +
+          'b) Warum führt eine sehr kleine ID wie `00000110011` direkt nach dem Start-of-Frame-Bit (SOF = `0`) zu einem Stuff-Bit? (4 P.)',
+        modelSolution:
+          'a) Formel: C_i = (⌊(34 + 8 · DF) / 5⌋ + 47 + 8 · DF) · t_bit.\n' +
+          'Für DF = 8 Byte: 8 · 8 = 64 Bit Nutzdaten.\n' +
+          'Max. Stuff-Bits = ⌊(34 + 64) / 5⌋ = ⌊98 / 5⌋ = 19 Bit.\n' +
+          'Gesamtlänge = 19 + 47 + 64 = 130 Bit.\n' +
+          'Bei 500 kbit/s gilt t_bit = 2 µs → C_i = 130 · 2 µs = 260 µs = 0,26 ms.\n' +
+          'b) Beim CAN-Bit-Stuffing wird nach 5 gleichen Bits in Folge automatisch ein inverses Bit eingefügt, um genügend Signalflanken für die Taktsynchronisation sicherzustellen. Da SOF = `0` und die ersten 5 ID-Bits `00000` zusammen sechs Nullen ergeben, wird nach dem 5. Null-Bit ein `1`-Stuff-Bit eingeschoben.',
+        gradingCriteria:
+          'a) Korrekte Formel (2 P.), 19 Stuff-Bits & 130 Bit gesamt (2 P.), 0,26 ms bei 500 kbit/s (2 P.). b) 5-gleiche-Bits-Regel + SOF=0 + Flanken/Sync (4 P.).',
+      },
+      {
+        id: 'e3_q4',
+        number: 4,
+        chapter: '5. Verteilte Systeme',
+        title: 'Maximales Synchronisationsintervall & Monotonie-Gebot',
+        points: 10,
+        prompt:
+          'In einem verteilten Steuergeräteverbund darf die maximale Abweichung zwischen zwei lokalen Uhren Δ = 2 ms nicht überschreiten. Die Quarze haben eine maximale Driftrate δ = 5 · 10^-5 s/s; nach einer Synchronisation verbleibt eine Restabweichung von Δ_s = 0,2 ms.\n\n' +
+          'a) Berechnen Sie das maximale Synchronisationsintervall S in Sekunden und begründen Sie den Faktor 2 im Nenner. (6 P.)\n' +
+          'b) Ein Knoten stellt fest, dass seine lokale Uhr 8 ms vorgeht. Warum darf er die Uhr nicht einfach um 8 ms zurückstellen, und wie korrigiert man stattdessen korrekt? (4 P.)',
+        modelSolution:
+          'a) Formel: S < (Δ - Δ_s) / (2 · δ) = (2 · 10^-3 - 0,2 · 10^-3) / (2 · 5 · 10^-5) = 1,8 · 10^-3 / 10^-4 = 18 Sekunden.\n' +
+          'Der Faktor 2·δ entsteht im Worst-Case, wenn zwei Uhren in entgegengesetzte Richtungen auseinanderdriften (+δ und -δ).\n' +
+          'b) Ein Zurückstellen verletzt das Monotonie-/Kausalitätsgebot (Zeitstempel könnten rückwärts laufen, negative Zeitdifferenzen, doppelte Timer-Auslösungen). Stattdessen wird die Uhr graduell verlangsamt (Frequenzteiler / Rate Adjustment), bis der Vorsprung ohne Zeitsprung abgebaut ist.',
+        gradingCriteria:
+          'a) Korrekte Formel & Wert S < 18 s (4 P.), Begründung 2·δ (2 P.). b) Monotonie/Kausalität (2 P.), graduelles Verlangsamen statt Sprung (2 P.).',
+      },
+    ],
+  },
 ];
