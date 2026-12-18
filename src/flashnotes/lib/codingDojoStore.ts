@@ -18,8 +18,10 @@ export interface CodingReviewResult {
   summary: string;
   strengths: string[];
   bugsOrIssues: string[];
+  guidedSteps: string[];
   weaknessTags: string[];
   improvedSnippet: string;
+  solutionWalkthrough: string;
   nextConceptTip: string;
 }
 

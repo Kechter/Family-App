@@ -253,7 +253,7 @@ export const CodingDojoView: React.FC = () => {
       const normalized: CodingReviewResult = {
         passed: Boolean(raw.passed),
         scorePct: Math.max(0, Math.min(100, Math.round(Number(raw.scorePct) || 0))),
-        verdict: String(raw.verdict || (raw.passed ? 'Gelöst' : 'Noch Fehler')),
+        verdict: String(raw.verdict || (raw.passed ? 'Gelöst' : 'Noch Baustellen')),
         timeComplexity: String(raw.timeComplexity || '—'),
         spaceComplexity: String(raw.spaceComplexity || '—'),
         summary: raw.summary,
@@ -261,10 +261,14 @@ export const CodingDojoView: React.FC = () => {
         bugsOrIssues: Array.isArray(raw.bugsOrIssues)
           ? raw.bugsOrIssues.map(String)
           : [],
+        guidedSteps: Array.isArray(raw.guidedSteps)
+          ? raw.guidedSteps.map(String).filter(Boolean)
+          : [],
         weaknessTags: Array.isArray(raw.weaknessTags)
           ? raw.weaknessTags.map(String).filter(Boolean)
           : [],
-        improvedSnippet: String(raw.improvedSnippet || ''),
+        improvedSnippet: raw.passed ? String(raw.improvedSnippet || '') : '',
+        solutionWalkthrough: raw.passed ? String(raw.solutionWalkthrough || '') : '',
         nextConceptTip: String(raw.nextConceptTip || ''),
       };
 
@@ -675,14 +679,32 @@ export const CodingDojoView: React.FC = () => {
               </div>
             )}
 
-            {reviewResult.improvedSnippet && (
-              <div>
-                <div className="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Saubere Referenz / Verbesserung:
+            {!reviewResult.passed && reviewResult.guidedSteps.length > 0 && (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/80 p-3 text-xs text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-100">
+                <strong>🧭 So kommst du mit deinem Ansatz zur Lösung (ohne Spoiler):</strong>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+                  {reviewResult.guidedSteps.map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            {reviewResult.passed && (reviewResult.solutionWalkthrough || reviewResult.improvedSnippet) && (
+              <div className="space-y-2 rounded-xl border border-emerald-200 bg-white/90 p-3 dark:border-emerald-900/60 dark:bg-slate-900/90">
+                <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  ✨ Musterlösung &amp; Vergleich (freigeschaltet!)
                 </div>
-                <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-xs text-sky-300">
-                  {reviewResult.improvedSnippet}
-                </pre>
+                {reviewResult.solutionWalkthrough && (
+                  <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                    {reviewResult.solutionWalkthrough}
+                  </p>
+                )}
+                {reviewResult.improvedSnippet && (
+                  <pre className="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-xs text-sky-300">
+                    {reviewResult.improvedSnippet}
+                  </pre>
+                )}
               </div>
             )}
 
@@ -693,18 +715,35 @@ export const CodingDojoView: React.FC = () => {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <span className="text-xs text-slate-500">
-                Nächste Wiederholung automatisch eingeplant (Spaced Repetition).
-              </span>
-              {recommended && recommended.challenge.id !== activeChallenge.id && (
-                <button
-                  type="button"
-                  onClick={() => openChallenge(recommended.challenge)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-                >
-                  <span>Nächste Aufgabe</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+              {!reviewResult.passed ? (
+                <>
+                  <span className="text-xs text-slate-600 dark:text-slate-400">
+                    Bessere deinen Code oben Schritt für Schritt nach – die Musterlösung schaltet sich frei, sobald er sitzt!
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => editorRef.current?.focus()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                  >
+                    <span>Code nachbessern</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-xs text-slate-500">
+                    Nächste Wiederholung automatisch eingeplant (Spaced Repetition).
+                  </span>
+                  {recommended && recommended.challenge.id !== activeChallenge.id && (
+                    <button
+                      type="button"
+                      onClick={() => openChallenge(recommended.challenge)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                    >
+                      <span>Nächste Aufgabe</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </section>
