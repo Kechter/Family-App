@@ -75,9 +75,31 @@ Deno.serve(async (req: Request) => {
     ];
 
     let prompt = "";
-    let responseKey: "grading" | "coach" | "codingReview" | "generatedChallenge" = "grading";
+    let responseKey: "grading" | "coach" | "codingReview" | "generatedChallenge" | "tutorReply" = "grading";
 
-    if (mode === "coding_review") {
+    if (mode === "coding_tutor") {
+      const language = String(body?.language ?? "TypeScript");
+      const title = String(body?.title ?? "Coding-Aufgabe");
+      const question = String(body?.question ?? "").trim();
+
+      if (!question) {
+        return jsonResponse({ error: "Bitte gib eine kurze Frage an den Tutor ein." }, 200);
+      }
+
+      responseKey = "tutorReply";
+      prompt = [
+        `Du bist ein knapper, praxisnaher Coding-Tutor für ${language}.`,
+        `Der Nutzer arbeitet gerade an der Aufgabe „${title}“ und stellt eine konkrete Verständnis- oder Syntax-Frage.`,
+        "WICHTIGE REGEL: Löse NICHT die Aufgabe des Nutzers! Erkläre stattdessen NUR das angefragte Konzept in 2-3 kurzen, klaren Sätzen auf Deutsch und gib EIN kurzes, neutrales Code-Beispiel (z. B. mit Zahlen, Früchten oder Autos – NICHT mit den konkreten Variablen/Namen der Aufgabe).",
+        "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+        JSON.stringify({
+          answer: "2-3 kurze Sätze als klare Erklärung auf Deutsch.",
+          neutralExample: "// 2-4 Zeilen neutrales Syntax-Beispiel\nconst nums: number[] = [];\nnums.push(42);",
+        }),
+        "",
+        `Frage des Nutzers (${language}): ${question}`,
+      ].join("\n");
+    } else if (mode === "coding_review") {
       const language = String(body?.language ?? "TypeScript");
       const title = String(body?.title ?? "Coding-Aufgabe");
       const concept = String(body?.concept ?? "");
@@ -94,7 +116,7 @@ Deno.serve(async (req: Request) => {
         `Du bist ein didaktischer, sokratischer Senior-Software-Engineer-Coach (Sprache: ${language}).`,
         "WICHTIGSTE DIDAKTISCHE REGEL:",
         "- Wenn der Code des Nutzers NICHT bestanden hat (passed = false): VERRATE NIEMALS die fertige Musterlösung! Lass `improvedSnippet` dann ZWINGEND leer (\"\") und `solutionWalkthrough` leer (\"\").",
-        "- Hilf dem Nutzer stattdessen in `guidedSteps` Schritt für Schritt, SEINEN EIGENEN Ansatz (z. B. seine for-Schleife) zu reparieren: Zeige kleine gezielte Denkanstöße oder Mini-Syntax-Hinweise, aber NICHT die komplette Lösung.",
+        "- Hilf dem Nutzer stattdessen in `guidedSteps` Schritt für Schritt, SEINEN EIGENEN Ansatz (z. B. seine for-Schleife) zu reparieren: Gib bei jedem Syntax- oder Methoden-Fehler ein KURZES, NEUTRALES 1-Zeilen-Syntax-Beispiel (z. B. `const items: number[] = []; items.push(5);` oder `for (const x of list)`), das er selbst auf seine Aufgabe übertragen kann – aber NIEMALS die komplette fertige Lösung!",
         "- Erst wenn der Code des Nutzers funktional korrekt ist (passed = true, scorePct >= 75): Zeige in `improvedSnippet` eine idiomatische Musterlösung und erkläre in `solutionWalkthrough` kurz im Vergleich zu SEINEM Code, was noch eleganter oder schneller geht.",
         "Prüfe: 1) Logische Korrektheit, 2) Edge-Cases, 3) Zeit- & Speicherkomplexität (Big-O), 4) Syntax & Idiomatik.",
         "Vergib 1-3 prägnante Schwächen-Tags (auf Deutsch, z. B. 'Edge-Cases', 'Big-O Optimierung', 'HashMap-Pattern', 'Async/Promises', 'Immutability', 'Off-by-One', 'Syntax-Basics') NUR wenn es echte Schwächen gibt.",

@@ -13,6 +13,7 @@ import {
   Flame,
   Lightbulb,
   Loader2,
+  MessageCircleQuestion,
   Play,
   RotateCcw,
   Send,
@@ -86,6 +87,16 @@ export const CodingDojoView: React.FC = () => {
   const [reviewLoading, setReviewLoading] = useState<boolean>(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewResult, setReviewResult] = useState<CodingReviewResult | null>(null);
+
+  // Inline Tutor Q&A state (no-spoiler syntax helper)
+  const [tutorQuestion, setTutorQuestion] = useState<string>('');
+  const [tutorLoading, setTutorLoading] = useState<boolean>(false);
+  const [tutorError, setTutorError] = useState<string | null>(null);
+  const [tutorReply, setTutorReply] = useState<{
+    question: string;
+    answer: string;
+    neutralExample: string;
+  } | null>(null);
 
   // AI Challenge Generator state
   const [genDifficulty, setGenDifficulty] = useState<CodingDifficulty>('easy');
@@ -196,6 +207,9 @@ export const CodingDojoView: React.FC = () => {
     setShowSolution(false);
     setReviewError(null);
     setReviewResult(null);
+    setTutorQuestion('');
+    setTutorError(null);
+    setTutorReply(null);
   };
 
   const handleLanguageChange = (nextLang: CodingLanguage) => {
@@ -209,6 +223,53 @@ export const CodingDojoView: React.FC = () => {
       setCode(savedCode || activeChallenge.starterCode[nextLang]);
       setReviewResult(null);
       setReviewError(null);
+    }
+  };
+
+  const handleAskTutor = async (overrideQuestion?: string) => {
+    if (!activeChallenge || tutorLoading) return;
+    const q = (overrideQuestion ?? tutorQuestion).trim();
+    if (!q) return;
+
+    const client = getSupabaseClient();
+    if (!client) {
+      setTutorError('Supabase ist nicht verbunden – bitte zuerst anmelden.');
+      return;
+    }
+
+    setTutorLoading(true);
+    setTutorError(null);
+    if (overrideQuestion) setTutorQuestion(overrideQuestion);
+    try {
+      const { data, error: fnErr } = await client.functions.invoke('exam-grader', {
+        body: {
+          mode: 'coding_tutor',
+          language: LANG_LABELS[dojo.language],
+          title: activeChallenge.title,
+          question: q,
+        },
+      });
+      if (fnErr) {
+        throw new Error(fnErr.message || 'Tutor konnte nicht erreicht werden.');
+      }
+      if (data?.error) {
+        throw new Error(String(data.error));
+      }
+      const raw = data?.tutorReply as { answer?: string; neutralExample?: string } | undefined;
+      if (!raw || typeof raw.answer !== 'string') {
+        throw new Error('Ungültige Antwort vom Tutor.');
+      }
+      setTutorReply({
+        question: q,
+        answer: raw.answer,
+        neutralExample: String(raw.neutralExample || ''),
+      });
+    } catch (err) {
+      setTutorError(
+        err instanceof Error ? err.message : 'Fehler bei der Tutor-Anfrage.',
+      );
+    } finally {
+      setTutorLoading(false);
     }
   };
 
@@ -607,6 +668,84 @@ export const CodingDojoView: React.FC = () => {
           {reviewError && (
             <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
               {reviewError}
+            </div>
+          )}
+        </section>
+
+        {/* No-Spoiler Inline Syntax Tutor */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <MessageCircleQuestion className="h-4 w-4 text-sky-500" />
+            <span>Syntax-Tutor fragen (neutrales Beispiel, ohne Spoiler)</span>
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[
+              'Wie deklariere ich ein Array und füge Elemente hinzu?',
+              'Wie funktioniert for ... of?',
+              'Wie sortiere ich ein Objekt-Array?',
+              'Wie nutze ich Map oder Set?',
+            ].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                disabled={tutorLoading}
+                onClick={() => void handleAskTutor(chip)}
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-sky-600 dark:hover:text-sky-300"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={tutorQuestion}
+              onChange={(e) => setTutorQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleAskTutor();
+                }
+              }}
+              placeholder={`z. B. Wie geht .filter() oder .map() in ${LANG_LABELS[dojo.language]}?`}
+              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[16px] text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:text-xs"
+            />
+            <button
+              type="button"
+              disabled={tutorLoading || !tutorQuestion.trim()}
+              onClick={() => void handleAskTutor()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sky-500 disabled:opacity-50"
+            >
+              {tutorLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <MessageCircleQuestion className="h-3.5 w-3.5" />
+              )}
+              <span>{tutorLoading ? 'Erkläre …' : 'Fragen'}</span>
+            </button>
+          </div>
+
+          {tutorError && (
+            <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+              {tutorError}
+            </div>
+          )}
+
+          {tutorReply && (
+            <div className="mt-3 space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-xs dark:border-sky-900/60 dark:bg-sky-950/30">
+              <div className="font-semibold text-sky-900 dark:text-sky-200">
+                Frage: {tutorReply.question}
+              </div>
+              <p className="leading-relaxed text-slate-700 dark:text-slate-200">
+                {tutorReply.answer}
+              </p>
+              {tutorReply.neutralExample && (
+                <pre className="overflow-x-auto rounded-lg bg-slate-950 p-2.5 font-mono text-xs text-sky-300">
+                  {tutorReply.neutralExample}
+                </pre>
+              )}
             </div>
           )}
         </section>
