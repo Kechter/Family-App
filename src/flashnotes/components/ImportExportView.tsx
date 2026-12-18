@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DECK_GROUP_LABELS, STARTER_DECKS } from '../data/starterDecks';
 import {
   exportDocumentToRemNoteMarkdown,
   groupNodesByParent,
@@ -24,7 +25,7 @@ export const ImportExportView: React.FC = () => {
     activeDocument,
     importMarkdownAsNewDoc,
     mergeMarkdownIntoDoc,
-    restoreEzAutomobileDeck,
+    installStarterDeck,
     importJsonBackup,
     setActiveTab,
     setActiveDocumentId,
@@ -291,22 +292,7 @@ export const ImportExportView: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const doc = restoreEzAutomobileDeck();
-              setFeedback({
-                type: 'success',
-                text: `Starter-Deck „${doc.title}“ geladen/aktualisiert.`,
-              });
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            EZ Automobile Starter-Karten laden
-          </button>
-
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleImportSubmit}
@@ -315,6 +301,73 @@ export const ImportExportView: React.FC = () => {
             <FileText className="h-4 w-4" />
             {importMode === 'new' ? 'Jetzt importieren' : 'Fach aktualisieren'}
           </button>
+        </div>
+      </section>
+
+      {/* Starter Decks Catalog */}
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+              <RotateCcw className="h-4 w-4 text-indigo-500" />
+              Integrierte Lern-Decks (1-Klick laden / updaten)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Dein FSRS-Lernfortschritt bleibt beim Aktualisieren bestehender Decks erhalten.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {STARTER_DECKS.map((def) => {
+            const existing = state.documents.find((d) =>
+              d.title.toLowerCase().includes(def.matchKeyword),
+            );
+            const existingCount = existing
+              ? state.cards.filter((c) => c.documentId === existing.id).length
+              : 0;
+            return (
+              <div
+                key={def.id}
+                className="flex flex-col justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950/50"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-semibold text-sm text-slate-900 dark:text-slate-100">
+                      <span>{def.icon}</span>
+                      <span>{def.title}</span>
+                    </div>
+                    <span className="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {DECK_GROUP_LABELS[def.group]}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {def.description}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] font-medium text-slate-500">
+                    {existing ? `Geladen (${existingCount} Karten)` : 'Noch nicht geladen'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const doc = installStarterDeck(def.id);
+                      setFeedback({
+                        type: 'success',
+                        text: `Deck „${doc.title}“ ${existing ? 'aktualisiert' : 'geladen'}.`,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    {existing ? 'Updaten' : 'Laden'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 

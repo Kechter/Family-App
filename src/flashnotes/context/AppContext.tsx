@@ -8,7 +8,10 @@ import React, {
   useState,
 } from 'react';
 import type { User } from '@supabase/supabase-js';
-import ezAutomobileRaw from '../data/ez_automobile.md?raw';
+import {
+  STARTER_DECKS,
+  type StarterDeckId,
+} from '../data/starterDecks';
 import { pullAllFromCloud, pushAllToCloud } from '../lib/cloudSync';
 import { rateCard } from '../lib/fsrsEngine';
 import { createId } from '../lib/id';
@@ -87,6 +90,7 @@ interface AppContextValue {
     markdown: string,
   ) => { matchedCount: number; addedCount: number };
   restoreEzAutomobileDeck: () => DocumentItem;
+  installStarterDeck: (deckId: StarterDeckId) => DocumentItem;
   importJsonBackup: (jsonText: string) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   // Cloud Sync & Auth
@@ -210,12 +214,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
 
         if (cloud.documents.length > 0) {
-          skipNextAutoPushRef.current = true;
+          // Self-heal: if any document in cloud has nodes with card syntax but missing fn_cards rows,
+          // reconcile missing cards immediately and allow auto-push to persist them back to cloud.
+          let reconciledCards = cloud.cards;
+          let healedMissingCards = false;
+          for (const doc of cloud.documents) {
+            const beforeCount = reconciledCards.length;
+            const nextCards = reconcileDocumentCards(
+              doc.id,
+              cloud.nodes,
+              reconciledCards,
+            );
+            if (nextCards.length !== beforeCount) {
+              healedMissingCards = true;
+              reconciledCards = nextCards;
+            }
+          }
+
+          skipNextAutoPushRef.current = !healedMissingCards;
           setState((prev) => ({
             ...prev,
             documents: cloud.documents,
             nodes: cloud.nodes,
-            cards: cloud.cards,
+            cards: reconciledCards,
             reviewLogs: cloud.reviewLogs,
             settings: cloud.settings,
             activeDocumentId:
@@ -913,21 +934,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const restoreEzAutomobileDeck = useCallback(() => {
-    const existing = stateRef.current.documents.find((d) =>
-      d.title.toLowerCase().includes('echtzeitsysteme'),
-    );
-    if (existing) {
-      mergeMarkdownIntoDoc(existing.id, ezAutomobileRaw);
-      setActiveDocumentId(existing.id);
-      return existing;
-    }
-    return importMarkdownAsNewDoc(
-      ezAutomobileRaw,
-      'Echtzeitsysteme im Automobil',
-      '🚗',
-    );
-  }, [importMarkdownAsNewDoc, mergeMarkdownIntoDoc, setActiveDocumentId]);
+  const installStarterDeck = useCallback(
+    (deckId: StarterDeckId) => {
+      const def = STARTER_DECKS.find((d) => d.id === deckId) ?? STARTER_DECKS[0];
+      const existing = stateRef.current.documents.find((d) =>
+        d.title.toLowerCase().includes(def.matchKeyword),
+      );
+      if (existing) {
+        mergeMarkdownIntoDoc(existing.id, def.markdown);
+        setActiveDocumentId(existing.id);
+        return existing;
+      }
+      const created = importMarkdownAsNewDoc(def.markdown, def.title, def.icon);
+      if (def.color || def.examDate) {
+        updateDocument(created.id, {
+          color: def.color,
+          examDate: def.examDate,
+        });
+      }
+      return created;
+    },
+    [importMarkdownAsNewDoc, mergeMarkdownIntoDoc, setActiveDocumentId, updateDocument],
+  );
+
+  const restoreEzAutomobileDeck = useCallback(
+    () => installStarterDeck('ez_automobile'),
+    [installStarterDeck],
+  );
 
   const importJsonBackup = useCallback((jsonText: string) => {
     const parsed = JSON.parse(jsonText) as Partial<LocalStoreState>;
@@ -1121,6 +1154,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     importMarkdownAsNewDoc,
     mergeMarkdownIntoDoc,
     restoreEzAutomobileDeck,
+    installStarterDeck,
     importJsonBackup,
     updateSettings,
     authUser,

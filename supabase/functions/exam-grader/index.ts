@@ -65,11 +65,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
-    const examTitle = String(body?.examTitle ?? "Probeklausur");
-    const items = Array.isArray(body?.items) ? body.items : [];
-    if (items.length === 0) {
-      return jsonResponse({ error: "Keine Klausuraufgaben übergeben." }, 200);
-    }
+    const mode = String(body?.mode ?? "exam");
 
     const modelsToTry = [
       "gemini-3.6-flash",
@@ -78,35 +74,80 @@ Deno.serve(async (req: Request) => {
       "gemini-3.5-flash-lite",
     ];
 
-    const prompt = [
-      "Du bist ein fairer, präziser Universitäts-Prüfer (TH Nürnberg, Fach: Echtzeitsysteme im Automobil).",
-      "Bewerte die studentischen Antworten der Probeklausur anhand der Musterlösung und Bewertungskriterien.",
-      "Vergib faire, realistische Teilpunkte (auch halbe Punkte wie 4.5 erlaubt, niemals negativ, niemals über maxPoints).",
-      "Wenn eine Antwort leer ist, vergib 0 Punkte und sage kurz, was gefehlt hat.",
-      "Berechne die Gesamtpunktzahl, Prozentzahl und eine realistische deutsche Hochschulnote (1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0, 5.0; bestanden ab 50%).",
-      "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
-      JSON.stringify({
-        earnedPoints: 68.5,
-        maxPoints: 90,
-        percentage: 76,
-        germanGrade: "2.3",
-        overallFeedback: "2-3 motivierende, ehrliche Sätze zur Gesamtleistung.",
-        strengths: ["Stärke 1", "Stärke 2"],
-        weaknesses: ["Konkrete Schwäche / Kapitel 1", "Konkrete Schwäche / Kapitel 2"],
-        nextStudySteps: ["Konkreter Lern-Tipp 1", "Konkreter Lern-Tipp 2"],
-        questionResults: [
-          {
-            questionId: "e1_q1",
-            earnedPoints: 8,
-            maxPoints: 10,
-            feedback: "Kurz & konkret: was richtig war und was für volle Punktzahl gefehlt hat.",
-          },
-        ],
-      }),
-      "",
-      `Klausur: ${examTitle}`,
-      `Aufgaben & Antworten:\n${JSON.stringify(items)}`,
-    ].join("\n");
+    let prompt = "";
+    let responseKey: "grading" | "coach" = "grading";
+
+    if (mode === "card_coach") {
+      const deckTitle = String(body?.deckTitle ?? "Lernkarte");
+      const chapter = String(body?.chapter ?? "");
+      const question = String(body?.question ?? "").trim();
+      const expectedAnswer = String(body?.expectedAnswer ?? "").trim();
+      const userAnswer = String(body?.userAnswer ?? "").trim();
+
+      if (!question || !userAnswer) {
+        return jsonResponse({ error: "Frage und eigene Antwort werden benötigt." }, 200);
+      }
+
+      responseKey = "coach";
+      prompt = [
+        "Du bist ein praxisnaher Senior Software Engineer, Tech-Interviewer und Lern-Coach.",
+        "Bewerte die Antwort des Nutzers fair, direkt und hilfreich anhand der Musterantwort.",
+        "Akzeptiere sinnvolle Synonyme, eigene Formulierungen, Pseudocode oder alternative korrekte Lösungswege.",
+        "Wenn es eine Coding-Aufgabe ist, prüfe Korrektheit, Edge-Cases und Komplexität (Big-O) – ohne kleinlich wegen fehlender Semikolons zu sein.",
+        "Ordne außerdem eine passende FSRS-Wertung zu: 1 = Nochmal (falsch/zu lückenhaft), 2 = Schwer (Kernidee da, aber wichtige Fehler/Lücken), 3 = Gut (solide & korrekt), 4 = Einfach (präzise & vollständig).",
+        "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+        JSON.stringify({
+          scorePct: 80,
+          verdict: "Solide",
+          summary: "1-2 prägnante Sätze als direktes Feedback auf Deutsch.",
+          whatWasGood: ["Konkreter Pluspunkt 1"],
+          missingOrWrong: ["Konkrete Lücke oder Bug (leer lassen falls alles stimmt)"],
+          tip: "1 kurzer, konkreter Tipp fürs nächste Mal oder fürs Interview.",
+          suggestedRating: 3,
+        }),
+        "",
+        `Deck: ${deckTitle}${chapter ? ` (${chapter})` : ""}`,
+        `Frage: ${question}`,
+        `Musterantwort: ${expectedAnswer}`,
+        `Antwort des Nutzers:\n${userAnswer}`,
+      ].join("\n");
+    } else {
+      const examTitle = String(body?.examTitle ?? "Probeklausur");
+      const items = Array.isArray(body?.items) ? body.items : [];
+      if (items.length === 0) {
+        return jsonResponse({ error: "Keine Klausuraufgaben übergeben." }, 200);
+      }
+
+      prompt = [
+        "Du bist ein fairer, präziser Universitäts-Prüfer (TH Nürnberg, Fach: Echtzeitsysteme im Automobil).",
+        "Bewerte die studentischen Antworten der Probeklausur anhand der Musterlösung und Bewertungskriterien.",
+        "Vergib faire, realistische Teilpunkte (auch halbe Punkte wie 4.5 erlaubt, niemals negativ, niemals über maxPoints).",
+        "Wenn eine Antwort leer ist, vergib 0 Punkte und sage kurz, was gefehlt hat.",
+        "Berechne die Gesamtpunktzahl, Prozentzahl und eine realistische deutsche Hochschulnote (1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0, 5.0; bestanden ab 50%).",
+        "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+        JSON.stringify({
+          earnedPoints: 68.5,
+          maxPoints: 90,
+          percentage: 76,
+          germanGrade: "2.3",
+          overallFeedback: "2-3 motivierende, ehrliche Sätze zur Gesamtleistung.",
+          strengths: ["Stärke 1", "Stärke 2"],
+          weaknesses: ["Konkrete Schwäche / Kapitel 1", "Konkrete Schwäche / Kapitel 2"],
+          nextStudySteps: ["Konkreter Lern-Tipp 1", "Konkreter Lern-Tipp 2"],
+          questionResults: [
+            {
+              questionId: "e1_q1",
+              earnedPoints: 8,
+              maxPoints: 10,
+              feedback: "Kurz & konkret: was richtig war und was für volle Punktzahl gefehlt hat.",
+            },
+          ],
+        }),
+        "",
+        `Klausur: ${examTitle}`,
+        `Aufgaben & Antworten:\n${JSON.stringify(items)}`,
+      ].join("\n");
+    }
 
     let lastError = "Unbekannter Gemini-Fehler";
     for (const model of modelsToTry) {
@@ -129,7 +170,7 @@ Deno.serve(async (req: Request) => {
           const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
           if (rawText) {
             const parsed = JSON.parse(rawText);
-            return jsonResponse({ grading: parsed });
+            return jsonResponse({ [responseKey]: parsed });
           }
         } else {
           const errBody = await res.text();

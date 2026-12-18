@@ -1,0 +1,707 @@
+# Allgemeinwissen – Quiz & Fakten
+
+## Biologie & Anatomie
+
+- Welches ist das größte Organ des menschlichen Körpers? >> Die Haut
+- Welches Organ filtert das Blut im menschlichen Körper? >> Die Niere
+- Wie viele Zähne hat ein vollständiges Erwachsenengebiss (inkl. Weisheitszähne)? >> 32
+- Welcher Knochen ist der längste im menschlichen Körper? >> Der Oberschenkelknochen
+- Wo befinden sich die kleinsten Knochen des Menschen (Hammer, Amboss, Steigbügel)? >> Im Ohr
+- Wie nennt man die roten Blutkörperchen fachsprachlich? >> Erythrozyten
+- Wie nennt man die weißen Blutkörperchen fachsprachlich? >> Leukozyten
+- Welches Hormon senkt den Blutzuckerspiegel? >> Insulin
+- Welches Organ produziert Galle? >> Die Leber
+- Wie heißt der Muskel, der die Brusthöhle vom Bauchraum trennt (wichtig für Atmung)? >> Zwerchfell
+- Wie viele Knochen hat ein erwachsener Mensch ca.? >> 206
+- Was ist die Hauptaufgabe von Thrombozyten? >> Blutgerinnung
+- Welcher Teil des Auges bestimmt die Augenfarbe? >> Die Iris
+- Wie heißt die größte Arterie des Körpers? >> Aorta
+- Was ist das schwerste Organ (inkl. Haut)? >> Die Haut
+- Was ist das schwerste innere Organ? >> Die Leber
+- Welcher Teil des Gehirns steuert das Gleichgewicht? >> Kleinhirn
+- Wie viele Lungenflügel hat der Mensch? >> 2 (Rechts 3 Lappen, Links 2 Lappen)
+- Was sind ''Neuronen''? >> Nervenzellen
+- Wo wird Insulin produziert (genauer Teil)? >> In den Langerhans-Inseln der Bauchspeicheldrüse
+- Welches Vitamin ist wichtig für die Augen (Sehkraft)? >> Vitamin A
+- Was ist das Steißbein? >> Ein verkümmertes Überbleibsel des Schwanzes
+- Wie nennt man die Speiseröhre fachsprachlich? >> Ösophagus
+- Was ist der ''Puls''? >> Die Druckwelle des Blutes in den Arterien
+- Welches Tier hat das größte Herz? >> Blauwal
+- Wie viele Kammern hat das menschliche Herz? >> 4
+- Was ist ''Hämoglobin''? >> Der rote Blutfarbstoff
+- Welches Organ baut Alkohol ab? >> Leber
+- Was sind ''Alveolen''? >> Lungenbläschen
+- Welcher Muskel ist der stärkste (prozentual zur Größe/Kraft)? >> Kaumuskel (Masseter)
+- Was ist die DNA-Base ''G''? >> Guanin
+- Was ist die DNA-Base ''A''? >> Adenin
+- Was ist die DNA-Base ''T''? >> Thymin
+- Was ist die DNA-Base ''C''? >> Cytosin
+- Wie viel Prozent Wasser enthält der menschliche Körper (Erwachsener)? >> Ca. 60-70%
+- Wo sitzen die Stimmbänder? >> Im Kehlkopf
+- Was ist der Blinddarm? >> Ein Wurmfortsatz am Dickdarm
+- Wie nennt man die Lehre von den Pilzen? >> Mykologie
+- Was ist ''Flora''? >> Pflanzenwelt
+- Was ist ''Fauna''? >> Tierwelt
+- Welches Tier ist das schnellste Landtier? >> Gepard
+- Welches Tier schläft im Stehen (Beispiel)? >> Pferd
+- Wie viele Beine haben Spinnen? >> 8
+- Wie viele Beine haben Insekten? >> 6
+- Was ist das größte lebende Tier? >> Blauwal
+- Welcher Vogel kann rückwärts fliegen? >> Kolibri
+- Wie viele Halswirbel hat eine Giraffe? >> 7 (genauso viele wie der Mensch)
+- Was fressen Pandas fast ausschließlich? >> Bambus
+- Welches ist das einzige Säugetier, das fliegen kann? >> Fledermaus
+- Wie atmen Fische? >> Durch Kiemen
+
+## Mythologie & Religion
+
+- Wie heißt die griechische Göttin des Sieges? >> Nike
+- Wer ist der Göttervater in der griechischen Mythologie? >> Zeus
+- Wie heißt das römische Pendant zu Zeus? >> Jupiter
+- Wer ist der griechische Gott der Meere? >> Poseidon
+- Wie heißt der Hammer des Donnergottes Thor? >> Mjölnir
+- Welcher ägyptische Gott hat einen Schakalkopf (Gott der Totenriten)? >> Anubis
+- Wer ist im Christentum der Verräter Jesu? >> Judas Iskariot
+- Auf welchem Berg empfing Moses die 10 Gebote? >> Berg Sinai
+- Wie heißt der Ort, an dem die griechischen Götter wohnten? >> Olymp
+- Wer tötete den Minotaurus im Labyrinth? >> Theseus
+- Wer ist der Bruder von Thor? >> Loki (eigentlich Blutsbruder/Adoptivbruder in Mythologie, oft als Bruder bezeichnet)
+- Wie heißt der Fährmann in die Unterwelt (griechisch)? >> Charon
+- Welcher Vogel ist das Symbol des Zeus? >> Adler
+- Wer ist der Gott der Unterwelt (griechisch)? >> Hades
+- Wie heißt die Göttin der Liebe (griechisch)? >> Aphrodite
+- Wie heißt die Göttin der Weisheit (griechisch)? >> Athene
+- Wer bewacht den Eingang zur Unterwelt (Hund)? >> Kerberos (Zerberus)
+- Was ist ''Walhalla''? >> Die Halle der Gefallenen in der nordischen Mythologie
+- Wer ist Odin? >> Der Göttervater der nordischen Mythologie
+- Wie viele Leben hat eine Katze angeblich? >> 7 oder 9 (kulturabhängig, meist 9)
+- Was ist der ''Ramadan''? >> Der Fastenmonat im Islam
+- Wie heißt das jüdische Lichterfest? >> Chanukka
+- Wer ist Ganesha? >> Ein hinduistischer Gott mit Elefantenkopf
+- Was symbolisiert die Taube im Christentum? >> Den Heiligen Geist / Frieden
+- Wer baute die Arche? >> Noah
+- Wer tötete Goliath? >> David
+- Was ist das ''Nirvana''? >> Der Zustand der Erleuchtung/Erlösung im Buddhismus
+- Wie heißt der heilige Fluss der Hindus? >> Ganges
+- Wer war Martin Luther? >> Reformator der Kirche
+- Was sind die 7 Todsünden (Beispiel)? >> Hochmut, Geiz, Wollust, Zorn, Völlerei, Neid, Trägheit
+- Wie heißt der römische Gott des Krieges? >> Mars
+- Wie heißt der griechische Gott des Krieges? >> Ares
+- Wer ist der Bote der Götter (griechisch)? >> Hermes
+- Welches Tier ist Symboldtier des evangelisten Markus? >> Löwe
+- Wie hieß die erste Frau laut Bibel? >> Eva
+- Wer aß die verbotene Frucht? >> Eva (und Adam)
+- Was ist ein ''Zentaur''? >> Mischwesen aus Mensch und Pferd
+- Wer ist Medusa? >> Eine Gorgone mit Schlangenhaaren
+- Wie heißt der einäugige Riese in der Odyssee? >> Polyphem (ein Kyklop)
+- Wer ist Ra? >> Der ägyptische Sonnengott
+- Was ist der Olymp? >> Der Berg der Götter
+- Wer ist Osiris? >> Ägyptischer Gott des Jenseits
+- Wie heißt das Paradies im Islam? >> Dschanna
+- Wer ist Dalai Lama? >> Das geistliche Oberhaupt im tibetischen Buddhismus
+- Was feiert man an Pfingsten? >> Die Entsendung des Heiligen Geistes
+- Was ist die ''Thora''? >> Die fünf Bücher Mose (jüdisches Gesetz)
+- Wer ist Vishnu? >> Ein hinduistischer Gott (Der Erhalter)
+- Wer ist Shiva? >> Ein hinduistischer Gott (Der Zerstörer/Erneuerer)
+- Was ist ein ''Engel''? >> Ein Bote Gottes
+- Wer ist Luzifer? >> Der gefallene Engel (Teufel)
+
+## IT & Technologie (Experten & Basics)
+
+- Was ist der Hauptzweck eines Versionskontrollsystems (VCS) wie Git? >> Änderungen verfolgen, Versionen wiederherstellen und kollaboratives Arbeiten ermöglichen
+- Was ist der entscheidende Unterschied zwischen einem Array und einer Linked List? >> Array: fixer Speicher & schneller Lesezugriff; Linked List: flexibler Speicher & schnelles Einfügen/Löschen
+- Was sind die 4 Säulen der objektorientierten Programmierung (OOP)? >> Abstraktion, Kapselung, Vererbung, Polymorphismus
+- Was beschreibt die Big O Notation primär? >> Die Obergrenze der Laufzeit/Speichernutzung eines Algorithmus (Worst-Case-Szenario)
+- Was ist der fundamentale Unterschied zwischen SQL und NoSQL? >> SQL: relational & festes Schema; NoSQL: nicht-relational & flexibles Schema
+- Was ist ein "Bug" in der IT? >> Ein Programmfehler
+- Was ist Ransomware? >> Schadsoftware, die Daten verschlüsselt und Lösegeld fordert
+- Was ist Open Source Software? >> Software, deren Quellcode öffentlich einsehbar und änderbar ist
+- Welche Zahlensystem nutzen Computer intern? >> Das Binärsystem (0 und 1)
+- Was ist ein Algorithmus? >> Eine klare Handlungsvorschrift zur Lösung eines Problems
+- Wofür steht "CPU"? >> Central Processing Unit (Prozessor)
+- Was ist der Unterschied zwischen RAM und ROM? >> RAM = flüchtiger Arbeitsspeicher; ROM = dauerhafter Speicher
+- Wofür steht "HTML"? >> Hypertext Markup Language
+- Was ist eine IP-Adresse? >> Eine einzigartige Adresse für Geräte in einem Netzwerk
+- Was bedeutet "Phishing"? >> Betrugsversuch per Mail/Webseite, um Daten abzufangen
+- Welches Tier ist das Maskottchen von Linux? >> Ein Pinguin (Tux)
+- Wer ist Hauptgründer von Microsoft? >> Bill Gates
+- Wer war Mitbegründer von Apple (neben Wozniak)? >> Steve Jobs
+- Was macht ein Browser? >> Er stellt Webseiten grafisch dar
+- Wofür steht "WLAN"? >> Wireless Local Area Network
+- Tastenkombination "Strg + C"? >> Kopieren
+- Tastenkombination "Strg + V"? >> Einfügen
+- Wofür steht "USB"? >> Universal Serial Bus
+- Was ist die "Cloud"? >> Speicher/Rechenleistung über das Internet (Server)
+- Wer gilt als Erfinder des WWW? >> Tim Berners-Lee
+- Was ist "Blockchain"? >> Eine dezentrale Datenbank, die Transaktionen manipulationssicher verkettet speichert
+- Wofür steht "SSD" (Speichermedium)? >> Solid State Drive
+- Was ist ein "Trojaner" in der IT? >> Schadsoftware, die sich als nützliches Programm tarnt
+- Wofür steht "VPN"? >> Virtual Private Network
+- Welches Protokoll wird standardmäßig für den Versand von E-Mails genutzt? >> SMTP (Simple Mail Transfer Protocol)
+- Wofür steht ''AI'' oder ''KI''? >> Artificial Intelligence / Künstliche Intelligenz
+- Was ist ein ''Bit''? >> Die kleinste Dateneinheit (0 oder 1)
+- Wie viele Bit sind ein Byte? >> 8
+- Was ist ''Python''? >> Eine Programmiersprache
+- Wer ist Elon Musk (in Bezug auf Tech)? >> CEO von Tesla und SpaceX, Besitzer von X (Twitter)
+- Was ist ''5G''? >> Der fünfte Mobilfunkstandard
+- Was bedeutet ''VR''? >> Virtual Reality
+- Was bedeutet ''AR''? >> Augmented Reality
+- Was ist ein ''Server''? >> Ein leistungsstarker Computer, der Dienste bereitstellt
+- Was ist ''Linux''? >> Ein Open-Source-Betriebssystem
+- Wer gründete Amazon? >> Jeff Bezos
+- Wer gründete Facebook (Meta)? >> Mark Zuckerberg
+- Was ist ''Java''? >> Eine Programmiersprache (und eine Insel)
+- Was ist ''JavaScript''? >> Eine Skriptsprache für Webseiten (hat nichts mit Java zu tun)
+- Was ist eine ''Firewall''? >> Ein Sicherheitssystem, das Netzwerkverkehr überwacht/blockiert
+- Was bedeutet ''URL''? >> Uniform Resource Locator (Webadresse)
+- Was ist ''Spam''? >> Unerwünschte Nachrichten/Werbung
+- Was ist ein ''Cookie'' (im Web)? >> Eine kleine Textdatei, die Webseiten im Browser speichern
+- Was ist ''Tiktok''? >> Eine Social-Media-Plattform für Kurzvideos
+- Was ist ''Bitcoin''? >> Die erste und bekannteste Kryptowährung
+- Wofür steht ''GPS''? >> Global Positioning System
+- Was ist ''Malware''? >> Überbegriff für schädliche Software (Viren, Trojaner etc.)
+- Was ist ein ''Pixel''? >> Ein Bildpunkt
+- Was ist ''4K'' (Auflösung)? >> Eine Auflösung von ca. 4000 Pixeln Breite (Ultra HD)
+- Was ist ''Android''? >> Ein Betriebssystem für Mobilgeräte (von Google)
+- Was ist ''iOS''? >> Das Betriebssystem von Apple iPhones
+- Was ist ein ''QR-Code''? >> Ein zweidimensionaler Barcode (Quick Response)
+- Wofür steht ''PDF''? >> Portable Document Format
+- Was ist ''OpenAI''? >> Ein KI-Forschungsunternehmen (ChatGPT)
+- Was ist ''Deep Learning''? >> Ein Teilbereich der KI (künstliche neuronale Netze)
+- Was ist ein ''Bot''? >> Ein automatisiertes Programm
+- Was ist ''Streaming''? >> Direkte Wiedergabe von Medien ohne kompletten Download
+- Was ist ''E-Commerce''? >> Elektronischer Handel (Online-Shopping)
+- Was ist ein ''Hacker''? >> Jemand, der Sicherheitslücken in Systemen sucht/nutzt
+- Was ist ''Phishing''? >> Datenklau durch gefälschte Mails/Websites
+- Was ist ''Biometrie''? >> Erkennung körperlicher Merkmale (Fingerabdruck, FaceID)
+- Was ist ''NFC''? >> Near Field Communication (z.B. kontaktloses Bezahlen)
+- Was ist ''IoT''? >> Internet of Things (Internet der Dinge)
+- Was ist ein ''Algorithmus''? >> Eine Lösungsstrategie in Einzelschritten
+- Was ist ''Big Data''? >> Verarbeitung riesiger, komplexer Datenmengen
+
+## Geschichte & Politik
+
+- Wann begann der Zweite Weltkrieg? >> 1. September 1939
+- Wann endete der Zweite Weltkrieg in Europa? >> 8. Mai 1945
+- Wann fiel die Berliner Mauer? >> 9. November 1989
+- Datum: Tag der Deutschen Einheit? >> 3. Oktober
+- Jahr der ersten Mondlandung? >> 1969
+- Erster Mensch auf dem Mond? >> Neil Armstrong
+- Beginn der Französischen Revolution (Jahr)? >> 1789
+- Wer entdeckte 1492 Amerika "wieder"? >> Christoph Kolumbus
+- Erster Bundeskanzler der BRD? >> Konrad Adenauer
+- Jahr der Euro-Bargeld-Einführung? >> 2002
+- Wer war der "Sonnenkönig"? >> Ludwig XIV.
+- Wann wurde das Grundgesetz verkündet? >> 23. Mai 1949
+- Welches Imperium herrschte antik rund ums Mittelmeer? >> Das Römische Reich
+- Wer veröffentlichte die 95 Thesen (Reformation)? >> Martin Luther
+- Wann endete der Erste Weltkrieg? >> 1918
+- Erster Präsident der USA? >> George Washington
+- Ägyptische Königin & Geliebte Caesars? >> Kleopatra
+- Was geschah am 11. September 2001? >> Terroranschläge auf WTC und Pentagon (USA)
+- Wer war Mahatma Gandhi? >> Anführer der indischen Unabhängigkeitsbewegung (gewaltfrei)
+- Baujahr der Berliner Mauer? >> 1961
+- Wer war der erste Mensch im Weltraum? >> Juri Gagarin
+- Welcher Krieg fand von 1955 bis 1975 in Südostasien statt? >> Vietnamkrieg
+- Wie hieß das Schiff, das 1912 sank? >> Titanic
+- Wer war Nelson Mandela? >> Kämpfer gegen Apartheid und erster schwarzer Präsident Südafrikas
+- In welchem Jahr wurde die UNO gegründet? >> 1945
+- Wer war der Diktator von Spanien bis 1975? >> Francisco Franco
+- Wie hieß die Währung in Deutschland vor dem Euro? >> Deutsche Mark
+- Wer war Winston Churchill? >> Britischer Premierminister während des 2. Weltkriegs
+- Was geschah 1986 in Tschernobyl? >> Ein schwerer Reaktorunfall (Atomkatastrophe)
+- Wo wurde Napoleon Bonaparte endgültig besiegt? >> Schlacht bei Waterloo
+- Wer war der erste römische Kaiser? >> Augustus
+- In welchem Jahr begann der Erste Weltkrieg? >> 1914
+- Wer war Anne Frank? >> Ein jüdisches Mädchen, das ein Tagebuch im Versteck schrieb
+- Was war die ''Magna Carta''? >> Ein englisches Verfassungsdokument (1215)
+- Wer befreite Schottland (bekannt aus Braveheart)? >> William Wallace
+- Wann war der Dreißigjährige Krieg? >> 1618–1648
+- Wer erfand den Buchdruck mit beweglichen Lettern (Europa)? >> Johannes Gutenberg
+- Welche Stadt wurde durch den Vesuv zerstört? >> Pompeji
+- Wer war der letzte Zar von Russland? >> Nikolaus II.
+- Wer hielt die Rede ''I have a dream''? >> Martin Luther King Jr.
+- Was war die ''Apartheid''? >> Rassentrennung in Südafrika
+- In welchem Jahr wurde Kennedy ermordet? >> 1963
+- Wer war Jeanne d’Arc? >> Französische Nationalheldin (Jungfrau von Orléans)
+- Was war der Kalte Krieg? >> Konflikt zwischen Westmächten (USA) und Ostblock (UdSSR)
+- Wer war Mao Zedong? >> Gründer der Volksrepublik China
+- Wann wurde die Bundesrepublik Deutschland gegründet? >> 1949
+- Wer war der erste Mensch am Südpol? >> Roald Amundsen
+- Wie hieß das Schiff von Christoph Kolumbus (Flaggschiff)? >> Santa Maria
+- Was geschah 1776 in den USA? >> Unabhängigkeitserklärung
+- Wer war Che Guevara? >> Argentinischer Revolutionär
+- Wer war Karl Marx? >> Begründer des Kommunismus/Sozialismus
+- Was war die ''Berliner Luftbrücke''? >> Versorgung West-Berlins durch Flugzeuge (1948/49)
+- Wer war Heinrich VIII.? >> Englischer König mit 6 Frauen (Gründer anglikanische Kirche)
+- Was war die DDR? >> Deutsche Demokratische Republik
+- Wer baute die Pyramiden von Gizeh (Pharao)? >> Cheops (u.a.)
+- Was bedeutet ''Renaissance''? >> Wiedergeburt (der Antike)
+- In welchem Jahr sank die Titanic? >> 1912
+- Wer war Abraham Lincoln? >> 16. Präsident der USA (Abschaffung der Sklaverei)
+- Was war die ''Seidenstraße''? >> Ein Handelsweg zwischen Asien und Europa
+- Wer war Dschingis Khan? >> Gründer des Mongolenreiches
+- Welches Ereignis löste den 1. Weltkrieg aus? >> Das Attentat von Sarajevo
+- Wer war Margaret Thatcher? >> Die ''Eiserne Lady'' (Britische Premierministerin)
+- Was war die ''Hanse''? >> Ein Handelsbund norddeutscher Städte
+- Wer war Alexander der Große? >> König von Makedonien, Eroberer
+- Was passierte in Hiroshima (1945)? >> Abwurf der ersten Atombombe
+- Welcher Kanzler ermöglichte die Wiedervereinigung? >> Helmut Kohl
+- Wer war Fidel Castro? >> Kubanischer Revolutionär und Politiker
+- Was war die Bastille? >> Ein Gefängnis in Paris (Sturm darauf startete Franz. Rev.)
+- Wer war Kaiserin Sisi? >> Elisabeth von Österreich-Ungarn
+- Wann fiel das Römische Reich (Westrom)? >> 476 n. Chr.
+
+## Naturwissenschaften (Physik, Chemie, Astronomie)
+
+- Was misst die Richter-Skala? >> Die Stärke von Erdbeben
+- Chemische Formel für Wasser? >> H2O
+- Lichtgeschwindigkeit (ca.)? >> 300.000 km/s
+- Wer entwickelte die Relativitätstheorie? >> Albert Einstein
+- Welches Gas atmen wir zum Überleben ein? >> Sauerstoff
+- Chemisches Symbol "Au"? >> Gold
+- Chemisches Symbol "Fe"? >> Eisen
+- Chemisches Symbol "Na"? >> Natrium
+- Chemisches Symbol "K"? >> Kalium
+- Kleinste Einheit eines Elements? >> Atom
+- Anzahl Planeten im Sonnensystem? >> 8
+- Planet am nächsten zur Sonne? >> Merkur
+- Welcher Planet wird der "Rote Planet" genannt? >> Mars
+- Welcher ist der größte Planet unseres Sonnensystems? >> Jupiter
+- Was ist Photosynthese? >> Umwandlung von Licht, Wasser & CO2 in Glucose & Sauerstoff
+- Siedepunkt Wasser (Meereshöhe)? >> 100 °C
+- Was ist DNA? >> Träger der Erbinformation
+- Wer formulierte die Gravitationsgesetze? >> Isaac Newton
+- Anzahl Chromosomen (Mensch)? >> 46 (23 Paare)
+- Härtestes natürliches Material? >> Diamant
+- Wofür steht CO2? >> Kohlenstoffdioxid
+- Was ist ein Lichtjahr? >> Eine Längeneinheit (Strecke des Lichts in einem Jahr)
+- Welches Vitamin bildet der Körper durch Sonne? >> Vitamin D
+- Was war der Urknall? >> Der Anfang des Universums
+- Was ist die Schallgeschwindigkeit in der Luft (ca.)? >> ca. 343 m/s (1235 km/h)
+- Was besagt das Archimedische Prinzip? >> Die Auftriebskraft entspricht der Gewichtskraft der verdrängten Flüssigkeit
+- Wer entwickelte die Evolutionstheorie? >> Charles Darwin
+- Welches Element ist das häufigste im Universum? >> Wasserstoff
+- Was ist der absolute Nullpunkt (in Grad Celsius)? >> -273,15 °C
+- Wie nennt man die Lehre vom Schall? >> Akustik
+- Was ist ein ''Atom''? >> Grundbaustein der Materie
+- Was sind ''Elektronen''? >> Negativ geladene Teilchen im Atom
+- Was sind ''Protonen''? >> Positiv geladene Teilchen im Atomkern
+- Was ist ''Neutronen''? >> Neutrale Teilchen im Atomkern
+- Was besagt der 1. Hauptsatz der Thermodynamik? >> Energie kann nicht vernichtet, nur umgewandelt werden (Energieerhaltung)
+- Wer war Marie Curie? >> Physikerin/Chemikerin (Nobelpreis für Radioaktivität)
+- Was ist ''Radioaktivität''? >> Zerfall instabiler Atomkerne
+- Was ist ein ''Schwarzes Loch''? >> Ein Objekt mit extrem hoher Gravitation, das sogar Licht verschluckt
+- Wie viele Monde hat die Erde? >> 1
+- Was ist eie ''Supernova''? >> Explosion eines Sterns
+- Was ist das ''Periodensystem''? >> Tabelle aller chemischen Elemente
+- Was ist der ''pH-Wert''? >> Maß für den sauren oder basischen Charakter einer Lösung
+- Was ist ''Ozon''? >> Molekül aus 3 Sauerstoffatomen (O3)
+- Was schützt uns vor UV-Strahlung? >> Die Ozonschicht
+- Was ist ''Gravitation''? >> Anziehungskraft von Massen
+- Was ist die ''Milchstraße''? >> Unsere Galaxie
+- Wer entdeckte das Penicillin? >> Alexander Fleming
+- Was ist ''Inertia''? >> Trägheit
+- Was ist ''Vakuum''? >> Ein Raum ohne Materie
+- Welches Metall ist bei Raumtemperatur flüssig? >> Quecksilber
+- Was ist der ''Doppler-Effekt''? >> Änderung der Frequenz bei bewegter Quelle (z.B. Martinshorn)
+- Was ist ''Laser''? >> Gebündeltes, gleichphasiges Licht
+- Was ist die ''Brownsche Bewegung''? >> Zufallsbewegung von Teilchen in Flüssigkeiten/Gasen
+- Was ist ''Entropie''? >> Maß für Unordnung
+- Was ist das schwerste natürlich vorkommende Element? >> Uran
+- Wer war Nikola Tesla? >> Erfinder (Wechselstrom, Radio)
+- Wer war Galileo Galilei? >> Astronom (vertrat das heliozentrische Weltbild)
+- Wofür steht ''NASA''? >> National Aeronautics and Space Administration
+- Was ist ein ''Komet''? >> Himmelskörper aus Eis und Staub ("Schweifstern")
+- Was ist ein ''Meteorit''? >> Gesteinsbrocken, der auf der Erde einschlägt
+- Was ist die ''Corioliskraft''? >> Ablenkende Kraft durch Erdrotation
+- Was ist ''Fusion'' (physikalisch)? >> Verschmelzung von Atomkernen (Energiequelle der Sonne)
+- Was ist ''Spaltung'' (physikalisch)? >> Zerteilung von Atomkernen (Atomkraftwerk)
+- Was ist ''Quantenphysik''? >> Physik der kleinsten Teilchen (unlogisch für den Alltag)
+- Wer war Stephen Hawking? >> Astrophysiker (Schwarze Löcher)
+- Was ist ''Antimaterie''? >> Materie mit umgekehrter Ladung
+- Was ist ''Osmose''? >> Diffusion durch eine semipermeable Membran
+- Was ist ein ''Katalysator''? >> Stoff, der Reaktionen beschleunigt
+- Was heißt ''homogen''? >> Gleichartig
+- Was heißt ''heterogen''? >> Verschiedenartig
+
+## Geografie & Weltwissen
+
+- Flächenmäßig größtes Land der Erde? >> Russland
+- Längster Fluss der Welt? >> Nil (oder Amazonas)
+- Höchster Berg der Welt (ü.M.)? >> Mount Everest
+- Hauptstadt von Australien? >> Canberra
+- Hauptstadt von Kanada? >> Ottawa
+- In welchem Land liegt Timbuktu? >> Mali
+- Meer zwischen Europa und Afrika? >> Mittelmeer
+- Anzahl Bundesländer Deutschland? >> 16
+- Kleinster Staat der Welt? >> Vatikanstadt
+- Kontinent der Sahara? >> Afrika
+- Längster Fluss Deutschlands? >> Rhein
+- Bevölkerungsreichste Metropolregion der Welt? >> Tokio
+- Zu wem gehört Grönland politisch? >> Dänemark
+- Hauptstadt von Frankreich? >> Paris
+- Gebirge zwischen Europa und Asien? >> Ural
+- Tiefster Punkt der Ozeane? >> Marianengraben
+- Größter Ozean? >> Pazifik
+- Länder der Iberischen Halbinsel? >> Spanien und Portugal
+- Hauptstadt der Türkei? >> Ankara
+- Standort der Freiheitsstatue? >> New York
+- Welcher Fluss fließt durch London? >> Themse
+- Wie heißt die Hauptstadt von China? >> Peking (Beijing)
+- Welches Land hat die Form eines Stiefels? >> Italien
+- Welches ist das bevölkerungsreichste Land der Erde? >> Indien (hat China überholt)
+- Auf welchem Kontinent liegen die Anden? >> Südamerika
+- Wie heißt der größte See Afrikas? >> Victoriasee
+- Zu welchem Land gehören die Galapagosinseln? >> Ecuador
+- Wie heißt die Hauptstadt von Brasilien? >> Brasília
+- In welchem Land liegt Machu Picchu? >> Peru
+- Welcher Kanal verbindet Mittelmeer und Rotes Meer? >> Suezkanal
+- Hauptstadt von Japan? >> Tokio
+- Hauptstadt von Indien? >> Neu-Delhi
+- Welches Land hat die meisten Inseln? >> Schweden (ca. 220.000) / Indonesien (größter Inselstaat)
+- Welcher Fluss fließt durch Paris? >> Seine
+- Welcher Fluss fließt durch Rom? >> Tiber
+- Hauptstadt von Ägypten? >> Kairo
+- Wo liegt das Great Barrier Reef? >> Australien
+- Höchster Berg Afrikas? >> Kilimandscharo
+- Höchster Berg Europas? >> Elbrus (oder Mont Blanc, Definitionsfrage)
+- Größter See der Welt (Fläche)? >> Kaspisches Meer
+- Wo liegt Transsilvanien? >> Rumänien
+- Hauptstadt von Argentinien? >> Buenos Aires
+- Hauptstadt von Mexiko? >> Mexiko-Stadt
+- Welche Stadt verbindet zwei Kontinente? >> Istanbul (Europa & Asien)
+- Wo steht der Schiefe Turm? >> Pisa
+- Wo steht das Taj Mahal? >> Indien (Agra)
+- Wo steht der Eiffelturm? >> Paris
+- Hauptstadt von Thailand? >> Bangkok
+- Hauptstadt von Südkorea? >> Seoul
+- Welcher Staat ist der südlichste der USA? >> Hawaii
+- Hauptstadt von Portugal? >> Lissabon
+- Wo liegt der Schwarzwald? >> Deutschland (Baden-Württemberg)
+- Wo liegt Bayern? >> Deutschland (Süden)
+- Hauptstadt von Polen? >> Warschau
+- Welches Land wird ''Land der aufgehenden Sonne'' genannt? >> Japan
+- Hauptstadt von Neuseeland? >> Wellington
+- Hauptstadt von Südafrika? >> Pretoria (Exekutive), Kapstadt (Legislative), Bloemfontein (Judikative)
+- Durch welche Stadt verläuft der Nullmeridian? >> Greenwich (London)
+- Hauptstadt von Saudi-Arabien? >> Riad
+- Hauptstadt von Vietnam? >> Hanoi
+- Wo liegt der ''Balkan''? >> Südosteuropa
+- Hauptstadt von Österreich? >> Wien
+- Hauptstadt von Ungarn? >> Budapest
+- An welchem Fluss liegt Wien? >> Donau
+- Welches Land hat die Form eines Sechsecks (l'Hexagone)? >> Frankreich
+- Wo liegt Patagonien? >> Argentinien und Chile
+- Hauptstadt von Norwegen? >> Oslo
+- Hauptstadt von Finnland? >> Helsinki
+- Was sind die Benelux-Länder? >> Belgien, Niederlande, Luxemburg
+- Welches Land ist berühmt für seine Fjorde? >> Norwegen
+
+## Kunst, Literatur & Kultur
+
+- Maler der Mona Lisa? >> Leonardo da Vinci
+- Autor von "Faust"? >> Goethe
+- Autor von "Romeo und Julia"? >> Shakespeare
+- Komponist der 9. Sinfonie? >> Beethoven
+- Standort des Kolosseums? >> Rom
+- Autorin von Harry Potter? >> J.K. Rowling
+- Maler ohne Ohrläppchen? >> Van Gogh
+- Heiliges Buch des Islam? >> Koran
+- Heiliges Buch des Judentums? >> Thora / Tanach
+- Bekannter Pop-Art Künstler? >> Andy Warhol
+- Was ist ein Haiku? >> Japanische Gedichtform
+- Autor von "Herr der Ringe"? >> J.R.R. Tolkien
+- Autor von "1984"? >> George Orwell
+- Wer malte "Die Beständigkeit der Erinnerung" (zerfließende Uhren)? >> Salvador Dalí
+- Aus welchem Land stammt die Band ABBA? >> Schweden
+- Wer schrieb "Die Verwandlung"? >> Franz Kafka
+- Wie heißt der bekannteste Filmpreis der Welt? >> Oscar (Academy Award)
+- Wer gilt als "King of Rock 'n' Roll"? >> Elvis Presley
+- Welche Sprache wird in Österreich gesprochen? >> Deutsch
+- Wer komponierte "Die Zauberflöte"? >> Wolfgang Amadeus Mozart
+- Wer malte ''Der Schrei''? >> Edvard Munch
+- Wer malte die Decke der Sixtinischen Kapelle? >> Michelangelo
+- Wer schrieb ''Die Leiden des jungen Werther''? >> Goethe
+- Wer schrieb ''Krieg und Frieden''? >> Leo Tolstoi
+- Wer schrieb ''Der kleine Prinz''? >> Antoine de Saint-Exupéry
+- Wer schrieb ''Moby Dick''? >> Herman Melville
+- Was ist ein ''Fresko''? >> Wandmalerei auf feuchtem Kalkputz
+- Was ist ''Origami''? >> Japanische Papierfaltkunst
+- Wer schrieb die Sherlock-Holmes-Bücher? >> Arthur Conan Doyle
+- Wer schrieb ''Hamlet''? >> Shakespeare
+- Was ist das ''Louvre''? >> Kunstmuseum in Paris
+- Wo hängt die Mona Lisa? >> Im Louvre
+- Welcher Epoche gehört Picasso an? >> Kubismus (u.a.)
+- Wer schrieb ''Die Blechtrommel''? >> Günter Grass
+- Wer schrieb ''Das Parfum''? >> Patrick Süskind
+- Wer schrieb ''Der Fänger im Roggen''? >> J.D. Salinger
+- Wer ist Banksy? >> Ein anonymer Street-Art-Künstler
+- Was ist ''Bauhaus'' (Kunst)? >> Eine Kunst-/Architekturschule (Designstil)
+- Wer schrieb ''Stolz und Vorurteil''? >> Jane Austen
+- Wer schrieb ''Frankenstein''? >> Mary Shelley
+- Was ist ein ''Sonett''? >> Eine Gedichtform (14 Zeilen)
+- Wer schrieb ''Der Prozess''? >> Franz Kafka
+- Wer schrieb ''Don Quijote''? >> Miguel de Cervantes
+- Welcher Maler schnitt sich das Ohr ab? >> Vincent van Gogh
+- Wer ist der Autor von ''Game of Thrones'' (Buch)? >> George R.R. Martin
+- Was ist ''Manga''? >> Japanischer Comic
+- Was ist ''Anime''? >> Japanischer Zeichentrickfilm
+- Wer schrieb ''Die unendliche Geschichte''? >> Michael Ende
+- Wer schrieb ''Pippi Langstrumpf''? >> Astrid Lindgren
+- Welches Instrument spielte Sherlock Holmes? >> Geige
+- Was ist ''Surrealismus''? >> Kunststil, der das Unbewusste/Traumhafte darstellt
+- Wer malte Seerosen (Impressionismus)? >> Claude Monet
+- Was ist ''Kalligrafie''? >> Kunst des Schönschreibens
+- Wer ist Stephen King? >> Autor von Horror-Romanen (Es, Shining)
+- Wer schrieb ''Die Göttliche Komödie''? >> Dante Alighieri
+- Was ist der Pulitzer-Preis? >> US-Medienpreis (Journalismus/Literatur)
+- Was ist ein ''Protagonist''? >> Hauptfigur
+- Was ist ein ''Antagonist''? >> Gegenspieler
+- Wer schrieb ''Alice im Wunderland''? >> Lewis Carroll
+- Wer komponierte ''Für Elise''? >> Beethoven
+
+## Sport & Vermischtes
+
+- Dauer eines Fußballspiels? >> 90 Minuten
+- Wo fanden die ersten Olympischen Spiele der Neuzeit statt (1896)? >> Athen
+- Felder auf einem Schachbrett? >> 64
+- Währung in Großbritannien? >> Pfund Sterling
+- Jahre eines Millenniums? >> 1000 Jahre
+- Wie viele Spieler hat eine Volleyball-Mannschaft auf dem Feld? >> 6
+- In welcher Sportart gibt es einen "Touchdown"? >> American Football
+- Was ist die maximale Punktzahl beim Bowling (Perfect Game)? >> 300
+- Wie oft finden Olympische Sommerspiele statt? >> Alle 4 Jahre
+- Aus welchem Land kommt die Kampfsportart Judo? >> Japan
+- Wie lang ist ein Marathon? >> 42,195 km
+- In welcher Sportart wird um den Davis Cup gespielt? >> Tennis
+- Wie hieß der Boxer Muhammad Ali früher? >> Cassius Clay
+- Welches Land ist Rekordweltmeister im Fußball (Männer)? >> Brasilien
+- Wie viele Punkte zählt ein Wurf von der Freiwurflinie im Basketball? >> 1
+- Was ist ein ''Hole-in-one''? >> Einlochen mit einem Schlag (Golf)
+- Welche Farbe hat das Trikot des Führenden bei der Tour de France? >> Gelb
+- Wie viele Spieler stehen beim Eishockey pro Team auf dem Eis (inkl. Torwart)? >> 6
+- Was ist ''Abseits'' im Fußball (grob)? >> Wenn ein Angreifer beim Pass näher zum Tor steht als der vorletzte Verteidiger
+- In welcher Stadt ist der Formel-1-GP von Monaco? >> Monte Carlo
+- Welcher Schachspieler war lange Zeit Weltmeister aus Norwegen? >> Magnus Carlsen
+- Wie schwer ist eine Hantelstange beim Bankdrücken (Olympiastange)? >> 20 kg
+- Was ist Biathlon? >> Kombination aus Skilanglauf und Schießen
+- Wie viele Ringe haben die Olympischen Ringe? >> 5
+- Welche Farben haben die Olympischen Ringe? >> Blau, Gelb, Schwarz, Grün, Rot
+- Wer gewann als erster Mensch 8 Goldmedaillen bei einzigen Spielen? >> Michael Phelps
+- Wie viele Minuten dauert eine Halbzeit beim Handball? >> 30 Minuten
+- Was ist ein ''Tie-Break''? >> Entscheidungsspiel beim Tennis bei 6:6
+- Welches Land erfand Tischtennis? >> England (nicht China!)
+- Wer ist Usain Bolt? >> Sprinter aus Jamaika (Weltrekordler 100m)
+- Wie hoch ist ein Basketballkorb (in Fuß oder Meter)? >> 3,05 Meter (10 Fuß)
+- Was ist der ''Ironman''? >> Ein Langdistanz-Triathlon
+- Welches Team gewann den ersten Super Bowl? >> Green Bay Packers
+- Wie heißt der Ball beim Badminton? >> Federball / Shuttlecock
+- Welche Sportart nutzt Begriffe wie ''Spare'' und ''Strike''? >> Bowling
+- Wie viele Figuren hat jeder Spieler beim Schach zu Beginn? >> 16
+- Welches ist das größte Tennis-Turnier in London? >> Wimbledon
+- Wer ist Dirk Nowitzki? >> Deutscher Basketballspieler (NBA Legende)
+- Was ist ''Doping''? >> Einnahme verbotener Substanzen zur Leistungssteigerung
+- In welcher Sportart gibt es Gürtel in verschiedenen Farben (Kyū/Dan)? >> Judo / Karate / Kampfsport
+- Wie heißt das Stadion von Borussia Dortmund? >> Signal Iduna Park (Westfalenstadion)
+- Welches Land richtete die Fußball-WM 2014 aus? >> Brasilien
+- Wer ist ''CR7''? >> Cristiano Ronaldo
+- Was ist ein ''Hat-Trick''? >> Drei Tore in einem Spiel
+- Wie viele Löcher hat ein Standard-Golfplatz? >> 18
+- Welcher Sport wird im ''Octagon'' ausgetragen? >> MMA (Mixed Martial Arts)
+- Was ist ''Parkour''? >> Effiziente Fortbewegung über Hindernisse
+- Welche Sportart ist ''CrossFit''? >> Ein Fitness-Wettkampfsport
+- Wer ist Serena Williams? >> US-amerikanische Tennisspielerin
+- Was ist der ''Super Bowl''? >> Finale der NFL (American Football)
+
+## Film & Serien
+
+- Wer führte Regie bei "Titanic" und "Avatar"? >> James Cameron
+- Welcher Film gewann 2020 als erster nicht-englischsprachiger Film den Oscar für den besten Film? >> Parasite
+- Wie heißt der fiktive Kontinent in "Game of Thrones"? >> Westeros
+- Welcher Schauspieler spielt "Iron Man"? >> Robert Downey Jr.
+- "Ich bin dein Vater" ist ein berühmtes Zitat aus welcher Filmreihe? >> Star Wars
+- Wie heißt der Geheimagent 007? >> James Bond
+- In welcher Stadt spielt die Serie "Friends"? >> New York City
+- Wer spielte die Hauptrolle in "Forrest Gump"? >> Tom Hanks
+- Wie heißt der Hobbit, der den Ring nach Mordor trägt? >> Frodo Beutlin
+- Welcher Disney-Film basiert auf Shakespeares "Hamlet"? >> Der König der Löwen
+- Wie heißt der Schurke in den Harry-Potter-Filmen? >> Lord Voldemort
+- Welcher Regisseur ist bekannt für "Pulp Fiction" und "Kill Bill"? >> Quentin Tarantino
+- Wie heißt die fiktive Drogenkoch-Serie mit Walter White? >> Breaking Bad
+- Wer spielte den Joker in "The Dark Knight" (2008)? >> Heath Ledger
+- Wie heißt die Prinzessin in "Star Wars"? >> Leia Organa
+- Welches Tier ist "Bambi"? >> Ein Reh (im Buch ein Reh, im Disney-Film ein Weißwedelhirsch) / Ein Hirschkalb
+- Von wem stammt die Musik zu "Der weiße Hai", "Star Wars" und "Indiana Jones"? >> John Williams
+- Wie viele Teile hat die "Herr der Ringe"-Filmtrilogie? >> 3
+- In welchem Film sagt Terminator "I'll be back"? >> Terminator (1984)
+- Wer ist die Stimme von "Darth Vader" im Original? >> James Earl Jones
+- Wie heißt das Auto in "Zurück in die Zukunft"? >> DeLorean
+- Welches Studio produzierte "Toy Story"? >> Pixar
+- Wer führt Regie in der "Dark Knight"-Trilogie? >> Christopher Nolan
+- Wie heißt die Schule in der Serie "Sex Education"? >> Moordale Secondary School
+- Welche Farbe hat die Pille, die Neo in "Matrix" schluckt, um die Wahrheit zu sehen? >> Rot
+- Was ist das Besondere am Film "Boyhood"? >> Er wurde über 12 Jahre mit denselben Schauspielern gedreht
+- Wie heißt der Kapitän der Black Pearl in "Fluch der Karibik"? >> Jack Sparrow
+- Welcher Schauspieler spielt "Wolverine"? >> Hugh Jackman
+- In welchem Film kommen "Minions" zum ersten Mal vor? >> Ich - Einfach unverbesserlich
+- Wer spielte die weibliche Hauptrolle in "Pretty Woman"? >> Julia Roberts
+- Wie heißt der Stamm, zu dem Pocahontas gehört? >> Powhatan
+- Welcher Film hat die meisten Oscars aller Zeiten gewonnen (Stand 2024, geteilter Rekord)? >> Titanic, Ben Hur, Herr der Ringe: Die Rückkehr des Königs (je 11)
+- Wie heißt die Stadt in "Batman"? >> Gotham City
+- Welches fiktive Metall gibt es in Wakanda ("Black Panther")? >> Vibranium
+- Wer spielte Han Solo in den Originalfilmen? >> Harrison Ford
+- Wie lautet der Code in der Matrix (optisch)? >> Grüner "Regen" aus Zeichen
+- Welches Haus gewinnt den Hauspokal im ersten Harry-Potter-Teil? >> Gryffindor
+- Wie heißt der Oger aus dem gleichnamigen Animationsfilm? >> Shrek
+- In welcher Serie geht es um ein Waisenmädchen, das Schach spielt? >> Das Damengambit
+- Wer ist der Schöpfer der "Simpsons"? >> Matt Groening
+- Welche Serie spielt im fiktiven "Hawkins"? >> Stranger Things
+- Wer spielte die Hauptrolle in "Black Swan"? >> Natalie Portman
+- Wie heißt der Löwe in "Die Chroniken von Narnia"? >> Aslan
+- Welches ist der erfolgreichste Film aller Zeiten (Einspielergebnis, nicht inflationsbereinigt)? >> Avatar - Aufbruch nach Pandora
+- Wer ist der Regisseur von "Schindlers Liste"? >> Steven Spielberg
+- Welcher Schauspieler gewann den Oscar für "Revenant"? >> Leonardo DiCaprio
+- Wie heißt die KI in "2001: Odyssee im Weltraum"? >> HAL 9000
+- Aus welchem Film stammt das Zitat "Das Leben ist wie eine Schachtel Pralinen"? >> Forrest Gump
+- Wie heißt das Raumschiff von Han Solo? >> Millennium Falke
+- Welcher deutsche Film gewann 2007 den Oscar für den besten fremdsprachigen Film? >> Das Leben der Anderen
+
+## Musik & Popkultur
+
+- Wer ist die "Queen of Pop"? >> Madonna
+- Wie hieß der Sänger von Queen? >> Freddie Mercury
+- Welche Band veröffentlichte das Album "Yellow Submarine"? >> The Beatles
+- Wer ist der "King of Pop"? >> Michael Jackson
+- Aus welchem Land kommt die Band U2? >> Irland
+- Wer sang "Like a Rolling Stone"? >> Bob Dylan
+- Wie viele Saiten hat eine Standard-Gitarre? >> 6
+- Welches Instrument spielte Louis Armstrong? >> Trompete
+- Wie heißt die Sängerin von "Hello" und "Rolling in the Deep"? >> Adele
+- Welcher Rapper hieß bürgerlich Marshall Mathers? >> Eminem
+- Wer gewann den Eurovision Song Contest 2010 für Deutschland? >> Lena Meyer-Landrut
+- Wie heißt das berühmteste Musikfestival von 1969? >> Woodstock
+- Wer ist Sängerin des Hits "Bad Guy"? >> Billie Eilish
+- Welche Band singt "Smells Like Teen Spirit"? >> Nirvana
+- Wer war der Frontmann von Linkin Park? >> Chester Bennington
+- Welches Instrument hat 88 Tasten? >> Klavier
+- Wer komponierte die "Vier Jahreszeiten"? >> Antonio Vivaldi
+- Wie heißt der Drummer der Beatles? >> Ringo Starr
+- Welche deutsche Band singt "99 Luftballons"? >> Nena
+- Wer ist bekannt für den "Moonwalk"? >> Michael Jackson
+- Welche Sängerin hat den Spitznamen "Bey"? >> Beyoncé
+- Wer sang "Purple Rain"? >> Prince
+- Wie heißt die britische Girlgroup mit Victoria Beckham? >> Spice Girls
+- Welcher DJ veröffentlichte "Wake Me Up"? >> Avicii
+- Wer ist der Interpret von "Shape of You"? >> Ed Sheeran
+- Welche Band gilt als Pionier des Heavy Metal (aus Birmingham)? >> Black Sabbath
+- Was ist K-Pop? >> Koreanische Popmusik
+- Wer sang "I Will Always Love You" (Cover im Film Bodyguard)? >> Whitney Houston
+- Wie heißt der Sänger von den Rolling Stones? >> Mick Jagger
+- Welcher Musiker erhielt 2016 den Literaturnobelpreis? >> Bob Dylan
+- Wie nennt man ein Orchester ohne Dirigenten (klein)? >> Kammerorchester (meistens mit Dirigent, aber kleiner) / Ensemble
+- Welches Instrument spielt Lisa Simpson? >> Saxophon
+- Welcher Komponist war taub, als er seine 9. Sinfonie schrieb? >> Beethoven
+- Wer ist "The Boss" (Rockmusiker)? >> Bruce Springsteen
+- Welche Band gehört zum Genre "Neue Deutsche Härte" und ist international sehr bekannt? >> Rammstein
+- Wie heißt die Hymne der Europäischen Union? >> Ode an die Freude
+- Wer sang "Bohemian Rhapsody"? >> Queen
+- Welche Sängerin startete ihre Karriere in der Serie "Hannah Montana"? >> Miley Cyrus
+- Wie nennt man die tiefe Männerstimme im Gesang? >> Bass
+- Wie nennt man die hohe Frauenstimme im Gesang? >> Sopran
+- Welches Instrument ist das Wappen von Irland? >> Harfe
+- Wer ist der Interpret von "Gangnam Style"? >> Psy
+- Welcher deutsche Rapper trägt eine Maske (Totenkopf/Panda)? >> Cro (Panda) / Sido (früher Totenkopf)
+- Wer sang "My Way" (die berühmteste Version)? >> Frank Sinatra
+- Welche Band besteht aus Agnetha, Björn, Benny und Anni-Frid? >> ABBA
+- Welches Musikgenre stammt aus Jamaika? >> Reggae
+- Wer gilt als "Godfather of Soul"? >> James Brown
+- Welche Sängerin veröffentlichte das Album "1989"? >> Taylor Swift
+- Wer spielte die Gitarre bei Jimi Hendrix? >> Jimi Hendrix selbst
+- Welches Jahr gilt als das Geburtsjahr des Hip-Hop? >> 1973
+
+## Essen & Trinken
+
+- Was ist die Hauptzutat von Guacamole? >> Avocado
+- Aus welchem Getreide wird Sake hergestellt? >> Reis
+- Was ist "Tofu"? >> Ein Sojabohnenprodukt
+- Welche Frucht hat die Sorten Granny Smith und Golden Delicious? >> Apfel
+- Was ist die teuerste Gewürzpflanze der Welt? >> Safran
+- Aus welchem Land kommt Pizza? >> Italien
+- Was ist die Hauptzutat von Hummus? >> Kichererbsen
+- Welches Vitamin ist in Zitrusfrüchten besonders viel enthalten? >> Vitamin C
+- Was ist "Sushi"? >> Ein japanisches Gericht aus gesäuertem Reis (meist mit Fisch)
+- Was ist der Unterschied zwischen Cappuccino und Latte Macchiato? >> Cappuccino: mehr Milchschaum, weniger Milch; Latte: viel heiße Milch, Espresso, wenig Schaum
+- Was bedeutet "al dente"? >> Bissfest (bei Nudeln)
+- Aus welcher Pflanze wird Schokolade gewonnen? >> Kakaobaum (Kakaobohne)
+- Welches Land ist bekannt für Gouda-Käse? >> Niederlande
+- Was ist in einem "Martini" (Cocktail) Pflichtbestandteil neben Gin/Wodka? >> Wermut
+- Was ist die schärfste Substanz in Chilis? >> Capsaicin
+- Was ist "Gluten"? >> Ein Klebereiweiß in vielen Getreidesorten
+- Welche Farbe hat ein reifer Camembert innen? >> Cremeweiß bis Gelb
+- Was ist die Hauptzutat von Pesto Genovese? >> Basilikum
+- Aus was besteht Marzipan hauptsächlich? >> Mandeln und Zucker
+- Welches Land ist der größte Kaffeeproduzent der Welt? >> Brasilien
+- Was ist "Kimchi"? >> Fermentiertes Gemüse (meist Kohl) aus Korea
+- Welche Spirituose wird aus Wacholderbeeren hergestellt? >> Gin
+- Was ist ein "Sommelier"? >> Ein Weinexperte/-kellner
+- Was ist die Hauptzutat von Bier nach deutschem Reinheitsgebot? >> Wasser, Malz, Hopfen, Hefe
+- Was ist ein Baguette? >> Ein langes, dünnes Weißbrot aus Frankreich
+- Aus welchem Tier stammt das teuerste Steak (Wagyu)? >> Rind
+- Was ist "Feta"? >> Ein Salzlakenkäse aus Schaf- und Ziegenmilch (Griechenland)
+- Wie nennt man getrocknete Weintrauben? >> Rosinen
+- Welches Gewürz ist in "Currypulver" für die gelbe Farbe verantwortlich? >> Kurkuma
+- Was ist "Caviar"? >> Fischeier (Rogen), meist vom Stör
+- Aus welchem Land kommt der Burrito? >> Mexiko
+- Was ist "Polenta"? >> Ein Brei aus Maisgrieß
+- Welche Nuss ist eigentlich eine Hülsenfrucht? >> Erdnuss
+- Was ist "Chai"? >> Tee (in Indien), im Westen oft Gewürztee mit Milch
+- Welche Spirituose wird aus Zuckerrohr hergestellt? >> Rum
+- Was ist der Unterschied zwischen vegan und vegetarisch? >> Vegan: keine Tierprodukte; Vegetarisch: kein Fleisch/Fisch
+- Was ist die "Königin der Nüsse"? >> Macadamia
+- Was ist "Wasabi"? >> Japanischer Meerrettich (scharf, grün)
+- Welches Getränk enthält Chining? >> Tonic Water
+- Aus was wird Wodka traditionell hergestellt? >> Getreide oder Kartoffeln
+- Was ist ein "Barista"? >> Ein Kaffeezubereitungsexperte
+- Welches Land ist bekannt für Paella? >> Spanien
+- Was ist "Gelato"? >> Italienisches Speiseeis (weniger Luft, wärmer serviert)
+- Was ist die Hauptzutat von Miso-Suppe? >> Miso-Paste (aus Sojabohnen)
+- Wie nennt man die Wissenschaft vom Weinbau? >> Önologie
+- Welches Vitamin fehlt oft bei veganer Ernährung und muss supplementiert werden? >> Vitamin B12
+- Was ist "Laktose"? >> Milchzucker
+- Aus welchem Land kommt der Feta-Käse ursprünglich (geschützte Bezeichnung)? >> Griechenland
+- Was ist ein "Smoothie"? >> Ein Püree-Getränk aus Obst/Gemüse
+- Wie viel Prozent Alkohol hat Wein durchschnittlich? >> Ca. 11-14%
+
+## Länder & Hauptstädte (Auswahl Europa/Welt)
+
+- Albanien >> Tirana
+- Belgien >> Brüssel
+- Bulgarien >> Sofia
+- Dänemark >> Kopenhagen
+- Estland >> Tallinn
+- Finnland >> Helsinki
+- Griechenland >> Athen
+- Irland >> Dublin
+- Island >> Reykjavík
+- Kroatien >> Zagreb
+- Lettland >> Riga
+- Litauen >> Vilnius
+- Luxemburg >> Luxemburg
+- Malta >> Valletta
+- Niederlande >> Amsterdam
+- Norwegen >> Oslo
+- Österreich >> Wien
+- Polen >> Warschau
+- Portugal >> Lissabon
+- Rumänien >> Bukarest
+- Schweden >> Stockholm
+- Schweiz >> Bern
+- Serbien >> Belgrad
+- Slowakei >> Bratislava
+- Slowenien >> Ljubljana
+- Spanien >> Madrid
+- Tschechien >> Prag
+- Ungarn >> Budapest
+- Ukraine >> Kiew
+- Zypern >> Nikosia

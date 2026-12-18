@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bot,
   Check,
   ChevronRight,
+  Code2,
   ExternalLink,
   Eye,
   EyeOff,
+  Loader2,
   PauseCircle,
   Pencil,
   RotateCcw,
+  Send,
   Sparkles,
   Trophy,
   Undo2,
   X,
 } from 'lucide-react';
+import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useApp } from '../context/AppContext';
 import { buildStudyQueue, previewCardRatings } from '../lib/fsrsEngine';
 import { createId } from '../lib/id';
@@ -61,6 +66,23 @@ interface McOption {
   text: string;
   isCorrect: boolean;
 }
+
+interface AiCoachFeedback {
+  scorePct: number;
+  verdict: string;
+  summary: string;
+  whatWasGood: string[];
+  missingOrWrong: string[];
+  tip: string;
+  suggestedRating: FSRSRatingNum;
+}
+
+const RATING_LABEL_BY_NUM: Record<FSRSRatingNum, string> = {
+  1: 'Nochmal',
+  2: 'Schwer',
+  3: 'Gut',
+  4: 'Einfach',
+};
 
 function hashSeed(input: string): number {
   let h = 2166136261;
@@ -224,6 +246,12 @@ export function StudySession() {
   const [isRevealed, setIsRevealed] = useState<boolean>(false);
   const [adaptiveMcEnabled, setAdaptiveMcEnabled] = useState<boolean>(true);
   const [selectedMcIdx, setSelectedMcIdx] = useState<number | null>(null);
+  const [aiCoachEnabled, setAiCoachEnabled] = useState<boolean>(false);
+  const [codeFontEnabled, setCodeFontEnabled] = useState<boolean>(false);
+  const [coachAnswer, setCoachAnswer] = useState<string>('');
+  const [coachLoading, setCoachLoading] = useState<boolean>(false);
+  const [coachError, setCoachError] = useState<string | null>(null);
+  const [coachFeedback, setCoachFeedback] = useState<AiCoachFeedback | null>(null);
   const [requeueCounts, setRequeueCounts] = useState<Record<string, number>>({});
   const [completedUniqueIds, setCompletedUniqueIds] = useState<string[]>([]);
   const [missedCardIds, setMissedCardIds] = useState<string[]>([]);
@@ -245,6 +273,10 @@ export function StudySession() {
     setCurrentIndex(0);
     setIsRevealed(false);
     setSelectedMcIdx(null);
+    setCoachAnswer('');
+    setCoachError(null);
+    setCoachFeedback(null);
+    setCoachLoading(false);
     setRequeueCounts({});
     setCompletedUniqueIds([]);
     setMissedCardIds([]);
@@ -357,12 +389,80 @@ export function StudySession() {
   const isComplete = queue.length > 0 && currentIndex >= queue.length;
 
   const mcOptions = useMemo(() => {
-    if (!currentItem || !adaptiveMcEnabled) return null;
+    if (!currentItem || !adaptiveMcEnabled || aiCoachEnabled) return null;
     if (currentItem.data.card.reps >= MC_REPS_THRESHOLD) return null;
     return buildMcOptions(currentItem.data, state.nodes, currentItem.sessionItemId);
-  }, [currentItem, adaptiveMcEnabled, state.nodes]);
+  }, [currentItem, adaptiveMcEnabled, aiCoachEnabled, state.nodes]);
 
   const isMcActive = Boolean(mcOptions && mcOptions.length >= 3);
+
+  // Reset AI Coach input when switching to a different card
+  useEffect(() => {
+    setCoachAnswer('');
+    setCoachError(null);
+    setCoachFeedback(null);
+    setCoachLoading(false);
+  }, [currentItem?.sessionItemId]);
+
+  const handleAskAiCoach = useCallback(async () => {
+    if (!currentItem || coachLoading) return;
+    const trimmed = coachAnswer.trim();
+    if (!trimmed) {
+      setCoachError('Schreibe zuerst deine eigene Antwort oder deinen Code-Ansatz.');
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      setCoachError('Supabase ist nicht verbunden – KI-Coach benötigt Login/Cloud.');
+      return;
+    }
+
+    setCoachLoading(true);
+    setCoachError(null);
+    try {
+      const { data, error: fnErr } = await client.functions.invoke('exam-grader', {
+        body: {
+          mode: 'card_coach',
+          deckTitle: currentItem.data.document.title,
+          chapter: currentItem.data.breadcrumbs.join(' › '),
+          question: currentItem.data.front,
+          expectedAnswer: currentItem.data.back,
+          userAnswer: trimmed,
+        },
+      });
+      if (fnErr) {
+        throw new Error(fnErr.message || 'KI-Coach konnte nicht erreicht werden.');
+      }
+      if (data?.error) {
+        throw new Error(String(data.error));
+      }
+      const raw = data?.coach as Partial<AiCoachFeedback> | undefined;
+      if (!raw || typeof raw.summary !== 'string') {
+        throw new Error('Ungültige Antwort vom KI-Coach.');
+      }
+      const ratingNum = Number(raw.suggestedRating);
+      const safeRating: FSRSRatingNum =
+        ratingNum === 1 || ratingNum === 2 || ratingNum === 3 || ratingNum === 4
+          ? ratingNum
+          : 3;
+      setCoachFeedback({
+        scorePct: Math.max(0, Math.min(100, Math.round(Number(raw.scorePct) || 0))),
+        verdict: String(raw.verdict || 'Feedback'),
+        summary: raw.summary,
+        whatWasGood: Array.isArray(raw.whatWasGood) ? raw.whatWasGood.map(String) : [],
+        missingOrWrong: Array.isArray(raw.missingOrWrong) ? raw.missingOrWrong.map(String) : [],
+        tip: String(raw.tip || ''),
+        suggestedRating: safeRating,
+      });
+      setIsRevealed(true);
+    } catch (err) {
+      setCoachError(
+        err instanceof Error ? err.message : 'Fehler beim Bewerten mit KI-Coach.',
+      );
+    } finally {
+      setCoachLoading(false);
+    }
+  }, [currentItem, coachAnswer, coachLoading]);
 
   const ratingPreviews = useMemo(() => {
     if (!currentItem || !activeStudyConfig || !activeStudyConfig.updateFsrs) {
@@ -494,6 +594,10 @@ export function StudySession() {
     setStats(last.prevStats);
     setIsRevealed(false);
     setSelectedMcIdx(null);
+    setCoachAnswer('');
+    setCoachError(null);
+    setCoachFeedback(null);
+    setCoachLoading(false);
     setRequeueNotice(null);
   }, [history, undoReview]);
 
@@ -836,12 +940,31 @@ export function StudySession() {
               <button
                 type="button"
                 onClick={() => {
+                  setAiCoachEnabled((v) => !v);
+                  setCoachError(null);
+                  setSelectedMcIdx(null);
+                }}
+                title="Eigene Antwort/Code eintippen und per Gemini KI-Coach bewerten lassen"
+                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition sm:h-9 sm:px-2.5 sm:text-xs ${
+                  aiCoachEnabled
+                    ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Bot className="h-3.5 w-3.5" />
+                <span>KI-Coach</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   setAdaptiveMcEnabled((v) => !v);
                   setSelectedMcIdx(null);
                 }}
+                disabled={aiCoachEnabled}
                 title="Erste 2 Durchgänge Multiple Choice, danach frei antworten"
-                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition sm:h-9 sm:px-2.5 sm:text-xs ${
-                  adaptiveMcEnabled
+                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition disabled:opacity-40 sm:h-9 sm:px-2.5 sm:text-xs ${
+                  adaptiveMcEnabled && !aiCoachEnabled
                     ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200'
                     : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                 }`}
@@ -931,19 +1054,19 @@ export function StudySession() {
       {currentItem && (
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2 sm:px-6 sm:py-4">
           <div
-            role={!isRevealed && !isMcActive ? 'button' : undefined}
-            tabIndex={!isRevealed && !isMcActive ? 0 : undefined}
+            role={!isRevealed && !isMcActive && !aiCoachEnabled ? 'button' : undefined}
+            tabIndex={!isRevealed && !isMcActive && !aiCoachEnabled ? 0 : undefined}
             onClick={() => {
-              if (!isRevealed && !isMcActive) setIsRevealed(true);
+              if (!isRevealed && !isMcActive && !aiCoachEnabled) setIsRevealed(true);
             }}
             onKeyDown={(e) => {
-              if (!isRevealed && !isMcActive && (e.key === 'Enter' || e.key === ' ')) {
+              if (!isRevealed && !isMcActive && !aiCoachEnabled && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
                 setIsRevealed(true);
               }
             }}
             className={`my-auto mx-auto flex w-full max-w-2xl flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition dark:border-slate-800 dark:bg-slate-900 sm:min-h-[280px] sm:rounded-3xl sm:p-6 ${
-              !isRevealed && !isMcActive
+              !isRevealed && !isMcActive && !aiCoachEnabled
                 ? 'cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-700'
                 : ''
             }`}
@@ -1048,6 +1171,103 @@ export function StudySession() {
                 </div>
               )}
 
+              {/* AI Coach Answer Box */}
+              {aiCoachEnabled && (
+                <div className="mt-4 space-y-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                      <Bot className="h-3.5 w-3.5" />
+                      Deine Antwort (ohne AI-Hilfe formulieren)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCodeFontEnabled((v) => !v)}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium transition ${
+                        codeFontEnabled
+                          ? 'border-emerald-400 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200'
+                          : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      <Code2 className="h-3 w-3" />
+                      Code-Stil
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={4}
+                    value={coachAnswer}
+                    onChange={(e) => setCoachAnswer(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleAskAiCoach();
+                      }
+                    }}
+                    placeholder="Erkläre es in eigenen Worten oder schreibe deinen TypeScript/Python-Code … (Strg+Enter zum Prüfen)"
+                    className={`w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 ${
+                      codeFontEnabled ? 'font-mono text-xs' : ''
+                    }`}
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Bewertung per Google Gemini · danach Musterantwort &amp; FSRS
+                    </span>
+                    <button
+                      type="button"
+                      disabled={coachLoading || !coachAnswer.trim()}
+                      onClick={() => void handleAskAiCoach()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {coachLoading ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      <span>{coachLoading ? 'Prüfe …' : 'Mit KI-Coach prüfen'}</span>
+                    </button>
+                  </div>
+
+                  {coachError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                      {coachError}
+                    </div>
+                  )}
+
+                  {coachFeedback && (
+                    <div className="space-y-2 rounded-xl border border-emerald-300/70 bg-white p-3 text-xs dark:border-emerald-800/70 dark:bg-slate-900">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {coachFeedback.scorePct}% · {coachFeedback.verdict}
+                        </span>
+                        <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+                          Empfehlung: {RATING_LABEL_BY_NUM[coachFeedback.suggestedRating]}
+                        </span>
+                      </div>
+                      <p className="text-slate-700 dark:text-slate-200">
+                        {coachFeedback.summary}
+                      </p>
+                      {coachFeedback.whatWasGood.length > 0 && (
+                        <div className="text-emerald-700 dark:text-emerald-300">
+                          <strong>Stark:</strong> {coachFeedback.whatWasGood.join(' · ')}
+                        </div>
+                      )}
+                      {coachFeedback.missingOrWrong.length > 0 && (
+                        <div className="text-amber-700 dark:text-amber-300">
+                          <strong>Fehlt / Bug:</strong> {coachFeedback.missingOrWrong.join(' · ')}
+                        </div>
+                      )}
+                      {coachFeedback.tip && (
+                        <div className="text-slate-600 dark:text-slate-300">
+                          <strong>Tipp:</strong> {coachFeedback.tip}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Back Side (Free Recall Mode) */}
               {isRevealed && !isMcActive && (
                 <>
@@ -1059,7 +1279,7 @@ export function StudySession() {
               )}
             </div>
 
-            {!isRevealed && !isMcActive && (
+            {!isRevealed && !isMcActive && !aiCoachEnabled && (
               <div className="mt-4 text-center text-[11px] text-slate-400 dark:text-slate-500 sm:mt-6 sm:text-xs">
                 Tippe auf die Karte
                 <span className="hidden sm:inline"> oder drücke Leertaste</span>

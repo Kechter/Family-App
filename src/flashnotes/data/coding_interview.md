@@ -1,0 +1,37 @@
+# Coding-Basics & Patterns – AI-Detox Training
+
+## 1. TypeScript & JavaScript Grundlagen (ohne AI!)
+
+- Was ist der Unterschied zwischen `==` und `===` in JavaScript/TypeScript? >> `===` (strict equality) prüft Wert UND Typ ohne implizite Typumwandlung. `==` macht Type Coercion (`0 == ''` ist `true`, `null == undefined` ist `true`), was zu schwer auffindbaren Bugs führt – in TS/JS fast immer `===` nutzen.
+- Schreibe in TypeScript (aus dem Kopf!) einen Einzeiler, der aus `users: { name: string; active: boolean }[]` die Namen aller aktiven User in Großbuchstaben liefert. >> `const names = users.filter(u => u.active).map(u => u.name.toUpperCase());`
+- Wann nutzt man `Map` oder `Set` statt eines normalen Arrays für Lookups? >> Ein Array-Lookup (`.includes()`, `.find()`) dauert O(n). `Set.has(x)` und `Map.get(x)` laufen im Schnitt in O(1) – unverzichtbar, sobald man in einer Schleife prüft, ob ein Element schon gesehen wurde (sonst O(n²)!).
+- Warum ist `arr.sort()` in JavaScript bei Zahlen eine klassische Falle, und wie sortiert man Zahlen richtig? >> Ohne Vergleichsfunktion sortiert `Array.prototype.sort()` lexikografisch als Strings (`[10, 2, 1]` wird zu `[1, 10, 2]`). Korrekt: `[...arr].sort((a, b) => a - b)` (Kopie mit `[...arr]`, weil `.sort()` in-place mutiert!).
+- Was ist der Unterschied zwischen `??` (Nullish Coalescing) und `||` (Logical OR)? >> `||` greift bei allen falsy-Werten (`0`, `""`, `false`, `null`, `undefined`). `??` greift NUR bei `null` oder `undefined` – extrem wichtig, wenn `0` oder `""` gültige Werte sind (z. B. `count ?? 10`).
+- Warum sollte man State-Objekte/Arrays in Angular/React nicht direkt mutieren (`arr.push(...)`), sondern Kopien erzeugen? >> Bei unveränderlichen (immutable) Updates (`[...arr, item]`, `{ ...obj, key: val }`) erkennt Change Detection (z. B. `OnPush` / Signals / React) Änderungen sofort über Referenzvergleich (`prev !== next`) und vermeidet schwer nachvollziehbare Seiteneffekte.
+
+## 2. HashMap & Frequency-Counter Patterns
+
+- Coding-Aufgabe (TS/Python): **Two Sum** – Gegeben ein Array `nums` und ein Ziel `target`, finde zwei Indizes, deren Werte zusammen `target` ergeben. Wie lautet der O(n)-Ansatz? >> Mit einer `Map<number, number>()` (Wert → Index): Über `nums` iterieren, `need = target - nums[i]` berechnen. Wenn `map.has(need)`, return `[map.get(need)!, i]`. Sonst `map.set(nums[i], i)`. Zeit: O(n), Speicher: O(n).
+- Coding-Aufgabe (TS/Python): **Contains Duplicate** – Prüfe in O(n), ob ein Array doppelte Werte enthält. >> Ein `Set` nutzen: `new Set(nums).size !== nums.length` (oder in einer Schleife `if (seen.has(x)) return true; seen.add(x);` für frühes Abbrechen).
+- Coding-Aufgabe (TS/Python): **Valid Anagram** – Prüfe in O(n), ob zwei Strings `s` und `t` Anagramme sind. >> Erst Länge vergleichen (`s.length !== t.length` → `false`). Dann Zeichenhäufigkeiten von `s` in einer `Map<string, number>` hochzählen, für `t` wieder herunterzählen; fällt ein Wert unter 0 oder fehlt ein Zeichen → `false`, sonst `true`. Zeit: O(n), Speicher: O(k).
+- Coding-Aufgabe (TS/Python): **Group Anagrams** – Wie gruppiert man ein Array aus Wörtern `["eat","tea","tan","ate","nat","bat"]` in Anagramm-Gruppen? >> `Map<string, string[]>()`: Für jedes Wort einen kanonischen Schlüssel bilden (z. B. Buchstaben sortieren: `word.split('').sort().join('')`) und das Wort in der zugehörigen Liste der Map ablegen. Am Ende `Array.from(map.values())` zurückgeben.
+- Coding-Aufgabe (TS/Python): **Valid Parentheses** – Prüfe, ob ein String aus `()[]{}` korrekt geklammert ist. >> Stack (Array mit `push`/`pop`) + Mapping der schließenden auf öffnende Klammern: Öffnende Klammern auf den Stack legen; bei schließender Klammer prüfen, ob `stack.pop() === expectedOpen`. Am Ende muss `stack.length === 0` sein. Zeit: O(n).
+
+## 3. Two Pointers & Sliding Window
+
+- Wann erkennt man, dass das **Two-Pointers-Pattern** passt, und wie funktioniert es am Beispiel Palindrom-Check? >> Ideal bei sortierten Arrays oder Strings, wenn Paare gesucht oder von außen nach innen geprüft werden. Beispiel Palindrom: `left = 0`, `right = s.length - 1`; solange `left < right`, vergleiche `s[left]` mit `s[right]`, dann `left++`, `right--`. Zeit: O(n), Speicher: O(1).
+- Wie funktioniert **Sliding Window** (z. B. längster Substring ohne doppelte Zeichen)? >> Zwei Zeiger `left` und `right` spannen ein Fenster auf + ein `Set`/`Map` für aktuelle Zeichen. `right` rückt vor; sobald ein Duplikat entsteht, wird `left` so weit nach rechts geschoben (und Zeichen entfernt), bis das Fenster wieder gültig ist. Jedes Element wird max. 2× besucht → O(n).
+- Wie funktioniert **Binary Search** und welche Voraussetzung muss das Array erfüllen? >> Das Array muss sortiert sein. `left = 0`, `right = arr.length - 1`; solange `left <= right`: `mid = Math.floor((left + right) / 2)`. Ist `arr[mid] === target` → gefunden; `< target` → `left = mid + 1`; `> target` → `right = mid - 1`. Zeit: O(log n).
+
+## 4. Async, Promises & API-Handling
+
+- Was ist der Performance-Unterschied zwischen `await` in einer `for`-Schleife und `Promise.all(...)`? >> `await` in einer `for`-Schleife wartet sequenziell auf jeden Request (Gesamtzeit = Summe aller Requests). `Promise.all(urls.map(fetch))` startet alle parallel (Gesamtzeit ≈ langsamster Request). Achtung: `Promise.all` bricht ab, sobald einer fehlschlägt – für fehlertolerante Parallelität `Promise.allSettled` nutzen!
+- Warum funktioniert `async/await` innerhalb von `array.forEach(async item => ...)` NICHT wie erwartet? >> `forEach` ignoriert das zurückgegebene Promise und wartet nicht darauf – der Code nach `forEach` läuft sofort weiter. Lösung: `for (const item of array)` für sequenzielle oder `await Promise.all(array.map(async ...))` für parallele Ausführung.
+- Was ist eine Race Condition im Frontend (z. B. bei einer Suchleiste) und wie verhindert man sie? >> Nutzer tippt schnell „ab“ → Request 1 („a“) kommt erst NACH Request 2 („ab“) zurück und überschreibt das neuere Ergebnis mit dem alten. Lösung: `AbortController` bei `fetch` oder `switchMap` in RxJS.
+
+## 5. Big-O & Typisches Debugging / Code-Review
+
+- Ordne die wichtigsten Zeitkomplexitäten von schnell nach langsam und nenne je ein Beispiel. >> O(1) HashMap-Lookup → O(log n) Binary Search → O(n) einfache Schleife → O(n log n) MergeSort/QuickSort → O(n²) verschachtelte Schleifen → O(2^n) naive Rekursion (z. B. Fibonacci ohne Memoization).
+- Bug-Hunt (JS/TS): Was ist falsch an `const copy = original; copy.items.push('x');` und wie behebt man es? >> `copy` ist nur eine Referenz auf dasselbe Objekt – `original.items` wird mitverändert! Selbst `{ ...original }` ist nur eine Shallow Copy (das innere Array `items` bleibt geteilt). Lösung: `{ ...original, items: [...original.items, 'x'] }` oder `structuredClone(original)`.
+- Bug-Hunt (C# / .NET): Warum kann `.Result` oder `.Wait()` auf einem `Task` in ASP.NET / UI-Apps zu einem Deadlock oder Thread-Pool-Starvation führen? >> Es blockiert den aktuellen Thread synchron, während der `Task` ggf. auf genau diesen Synchronisationskontext zurückkehren will (Deadlock) bzw. wertvolle Thread-Pool-Threads blockiert. Lösung: konsequent `async`/`await` bis ganz nach oben durchziehen („async all the way“).
+- Bug-Hunt (Python): Warum ist `def add_item(x, items=[]): items.append(x); return items` ein berüchtigter Python-Bug? >> Mutable Default Argument: Die Standardliste `[]` wird nur EINMAL bei der Funktionsdefinition erzeugt und über alle Aufrufe geteilt! Lösung: `def add_item(x, items=None): if items is None: items = []`.
