@@ -5,6 +5,7 @@ import { OutlinerEditor } from './components/OutlinerEditor';
 import { StudyLauncher } from './components/StudyLauncher';
 import { StudySession } from './components/StudySession';
 import { ExamView } from './components/ExamView';
+import { CodingDojoView } from './components/CodingDojoView';
 import { ImportExportView } from './components/ImportExportView';
 import { SettingsView } from './components/SettingsView';
 
@@ -24,6 +25,7 @@ const FlashNotesInner: React.FC<FlashNotesInnerProps> = ({
       {activeTab === 'notes' && <OutlinerEditor />}
       {activeTab === 'study' &&
         (activeStudyConfig ? <StudySession /> : <StudyLauncher />)}
+      {activeTab === 'coding' && <CodingDojoView />}
       {activeTab === 'exam' && <ExamView />}
       {activeTab === 'import' && <ImportExportView />}
       {activeTab === 'settings' && <SettingsView />}

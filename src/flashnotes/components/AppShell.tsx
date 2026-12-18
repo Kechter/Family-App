@@ -4,6 +4,7 @@ import {
   BookOpen,
   Cloud,
   CloudOff,
+  Code2,
   ExternalLink,
   FileCheck2,
   FileUp,
@@ -134,6 +135,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       label: 'Lernen',
       icon: <GraduationCap className="h-5 w-5" />,
       badge: activeDocDue > 0 ? activeDocDue : undefined,
+    },
+    {
+      tab: 'coding',
+      label: 'Coding',
+      icon: <Code2 className="h-5 w-5" />,
     },
     {
       tab: 'exam',
@@ -462,7 +468,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </main>
 
           {/* Mobile Bottom Navigation (always pinned inside fixed viewport) */}
-          <nav className="pb-safe shrink-0 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-1 pt-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
+          <nav className="pb-safe shrink-0 grid grid-cols-6 border-t border-slate-200 bg-white/95 px-1 pt-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:hidden">
             {navItems.map((item) => {
               const active = activeTab === item.tab;
               return (

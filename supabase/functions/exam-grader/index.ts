@@ -75,9 +75,92 @@ Deno.serve(async (req: Request) => {
     ];
 
     let prompt = "";
-    let responseKey: "grading" | "coach" = "grading";
+    let responseKey: "grading" | "coach" | "codingReview" | "generatedChallenge" = "grading";
 
-    if (mode === "card_coach") {
+    if (mode === "coding_review") {
+      const language = String(body?.language ?? "TypeScript");
+      const title = String(body?.title ?? "Coding-Aufgabe");
+      const concept = String(body?.concept ?? "");
+      const description = String(body?.description ?? "").trim();
+      const userCode = String(body?.userCode ?? "").trim();
+      const referenceSolution = String(body?.referenceSolution ?? "").trim();
+
+      if (!description || !userCode) {
+        return jsonResponse({ error: "Aufgabe und eigener Code werden benötigt." }, 200);
+      }
+
+      responseKey = "codingReview";
+      prompt = [
+        `Du bist ein praxisnaher Senior Software Engineer & Coding-Coach (Duolingo/LeetCode-Stil, Sprache: ${language}).`,
+        "Analysiere den Code des Nutzers wie in einem fairen, hilfreichen Tech-Interview.",
+        "Prüfe: 1) Logische Korrektheit, 2) Edge-Cases (leere Inputs, Duplikate, negative Zahlen, null/undefined), 3) Zeit- & Speicherkomplexität (Big-O), 4) Lesbarkeit & Sprach-Idiomatik.",
+        "Sei fair bei kleinen Tippfehlern/fehlenden Imports, aber benenne echte Logik-Bugs klar.",
+        "Vergib 1-3 prägnante Schwächen-Tags (auf Deutsch, z. B. 'Edge-Cases', 'Big-O Optimierung', 'HashMap-Pattern', 'Async/Promises', 'Immutability', 'Off-by-One', 'Syntax-Basics') NUR wenn es echte Schwächen gibt (sonst leeres Array).",
+        "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+        JSON.stringify({
+          passed: true,
+          scorePct: 85,
+          verdict: "Gelöst",
+          timeComplexity: "O(n)",
+          spaceComplexity: "O(n)",
+          summary: "2 prägnante Sätze als direktes Feedback auf Deutsch.",
+          strengths: ["Was gut gelöst wurde"],
+          bugsOrIssues: ["Konkreter Bug oder fehlender Edge-Case (leer falls perfekt)"],
+          weaknessTags: ["Edge-Cases"],
+          improvedSnippet: "// Optionale saubere Kurz-Verbesserung oder Best-Practice-Version",
+          nextConceptTip: "1 kurzer Satz, worauf du bei der nächsten Übung achten solltest.",
+        }),
+        "",
+        `Aufgabe: ${title} (Konzept: ${concept})`,
+        `Beschreibung: ${description}`,
+        `Referenzlösung (nur zur Orientierung, andere korrekte Lösungen sind genauso gültig):\n${referenceSolution}`,
+        `Code des Nutzers (${language}):\n${userCode}`,
+      ].join("\n");
+    } else if (mode === "coding_generate") {
+      const language = String(body?.language ?? "TypeScript");
+      const difficulty = String(body?.difficulty ?? "easy");
+      const focusTopic = String(body?.focusTopic ?? "gemischt");
+      const masteredTopics = Array.isArray(body?.masteredTopics) ? body.masteredTopics : [];
+      const weaknessTags = Array.isArray(body?.weaknessTags) ? body.weaknessTags : [];
+      const existingTitles = Array.isArray(body?.existingTitles) ? body.existingTitles : [];
+
+      responseKey = "generatedChallenge";
+      prompt = [
+        `Du bist ein didaktischer Coding-Coach (wie Duolingo + LeetCode) für ${language}.`,
+        "Erstelle EINE brandneue, praxisnahe Coding-Übung (auf Deutsch formuliert, Code auf Englisch), die gezielt auf die Schwächen des Nutzers eingeht und noch nicht in existingTitles vorkommt.",
+        "Die Aufgabe soll in 5–12 Minuten ohne KI lösbar sein und ein klares Konzept trainieren.",
+        "Wähle als skillId genau eine von: 'arrays', 'hashmap', 'strings_stack', 'two_pointers', 'async', 'debugging'.",
+        "Wähle als difficulty genau eine von: 'easy' oder 'medium'.",
+        "Antworte AUSSCHLIESSLICH mit gültigem JSON exakt in diesem Schema:",
+        JSON.stringify({
+          title: "Kurzer prägnanter Titel",
+          skillId: "hashmap",
+          difficulty: "easy",
+          concept: "z. B. Frequency Counter & Edge-Cases",
+          description: "Klare Aufgabenstellung inkl. Eingabe, Rückgabewert und Edge-Cases.",
+          examples: ["Input: [1, 2, 2, 3] -> Output: 2", "Input: [] -> Output: null"],
+          starterCode: {
+            typescript: "export function solve(nums: number[]): number | null {\n  // Dein Code hier\n  return null;\n}",
+            python: "def solve(nums: list[int]) -> int | None:\n    # Dein Code hier\n    pass",
+            csharp: "public int? Solve(int[] nums)\n{\n    // Dein Code hier\n    return null;\n}",
+          },
+          hints: ["Hinweis 1 (Denkanstoß)", "Hinweis 2 (Datenstruktur/Komplexität)"],
+          referenceSolution: {
+            typescript: "export function solve(nums: number[]): number | null {\n  // Musterlösung\n  return null;\n}",
+            python: "def solve(nums: list[int]) -> int | None:\n    return None",
+            csharp: "public int? Solve(int[] nums) => null;",
+          },
+          targetComplexity: "Zeit O(n), Speicher O(n)",
+        }),
+        "",
+        `Gewünschte Sprache: ${language}`,
+        `Schwierigkeit: ${difficulty}`,
+        `Gewünschter Fokus: ${focusTopic}`,
+        `Bekannte Schwächen des Nutzers: ${JSON.stringify(weaknessTags)}`,
+        `Bereits gemeisterte Themen: ${JSON.stringify(masteredTopics)}`,
+        `Bereits vorhandene Aufgaben (NICHT wiederholen): ${JSON.stringify(existingTitles.slice(-25))}`,
+      ].join("\n");
+    } else if (mode === "card_coach") {
       const deckTitle = String(body?.deckTitle ?? "Lernkarte");
       const chapter = String(body?.chapter ?? "");
       const question = String(body?.question ?? "").trim();
