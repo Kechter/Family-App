@@ -16,6 +16,11 @@ import {
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { useApp } from '../context/AppContext';
 import { EZ_MOCK_EXAMS, type MockExam } from '../data/ezMockExams';
+import {
+  calculateGermanGrade,
+  computeDailyStudyPlan,
+  computeDaysUntilExam,
+} from '../lib/examReadiness';
 
 interface QuestionGrading {
   questionId: string;
@@ -80,12 +85,6 @@ function saveDrafts(drafts: Record<string, Record<string, string>>): void {
   }
 }
 
-function daysUntil(isoDate: string): number {
-  const target = new Date(`${isoDate}T09:00:00`).getTime();
-  const now = Date.now();
-  return Math.max(0, Math.ceil((target - now) / (24 * 60 * 60 * 1000)));
-}
-
 function formatClock(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -93,7 +92,7 @@ function formatClock(seconds: number): string {
 }
 
 export const ExamView: React.FC = () => {
-  const { state, setActiveTab } = useApp();
+  const { state, setActiveTab, startStudy } = useApp();
   const [attempts, setAttempts] = useState<SavedExamAttempt[]>(() => loadAttempts());
   const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>(() =>
     loadDrafts(),
@@ -103,6 +102,8 @@ export const ExamView: React.FC = () => {
   const [secondsLeft, setSecondsLeft] = useState<number>(90 * 60);
   const [gradingLoading, setGradingLoading] = useState(false);
   const [gradingError, setGradingError] = useState<string | null>(null);
+  const [selfGradeMode, setSelfGradeMode] = useState(false);
+  const [selfPoints, setSelfPoints] = useState<Record<string, number>>({});
   const [viewingAttempt, setViewingAttempt] = useState<SavedExamAttempt | null>(null);
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
 
@@ -123,12 +124,22 @@ export const ExamView: React.FC = () => {
       ) ?? state.documents[0];
     if (!ezDoc) {
       return {
+        docId: null as string | null,
+        examDate: '2027-01-07',
         docTitle: 'Echtzeitsysteme im Automobil',
         totalCards: 0,
         understoodCards: 0,
         masteredCards: 0,
         readinessPct: 0,
-        chapters: [] as Array<{ name: string; total: number; mastered: number; pct: number }>,
+        dailyPlan: computeDailyStudyPlan([], state.reviewLogs, '2027-01-07'),
+        chapters: [] as Array<{
+          nodeId: string;
+          name: string;
+          total: number;
+          due: number;
+          mastered: number;
+          pct: number;
+        }>,
       };
     }
 
@@ -180,32 +191,42 @@ export const ExamView: React.FC = () => {
       return ids;
     };
 
+    const nowMs = Date.now();
     const chapters = rootNodes.map((root) => {
       const subIds = collectSubtreeIds(root.id);
       const chCards = subIds.flatMap((id) => cardByNode.get(id) ?? []);
       const chUnderstood = chCards.filter((c) => c.reps >= 1).length;
       const chMastered = chCards.filter((c) => c.reps >= 2).length;
+      const chDue = chCards.filter((c) => new Date(c.dueAt).getTime() <= nowMs).length;
       const pct =
         chCards.length === 0
           ? 0
           : Math.round(((chUnderstood * 0.4 + chMastered * 0.6) / chCards.length) * 100);
       return {
+        nodeId: root.id,
         name: root.content,
         total: chCards.length,
+        due: chDue,
         mastered: chMastered,
         pct,
       };
     });
 
+    const examDate = ezDoc.examDate || '2027-01-07';
+    const dailyPlan = computeDailyStudyPlan(docCards, state.reviewLogs, examDate);
+
     return {
+      docId: ezDoc.id,
+      examDate,
       docTitle: ezDoc.title,
       totalCards,
       understoodCards,
       masteredCards,
       readinessPct,
+      dailyPlan,
       chapters,
     };
-  }, [state.documents, state.nodes, state.cards]);
+  }, [state.documents, state.nodes, state.cards, state.reviewLogs]);
 
   const activeExam: MockExam | undefined = EZ_MOCK_EXAMS.find(
     (e) => e.id === activeExamId,
@@ -225,8 +246,93 @@ export const ExamView: React.FC = () => {
   const handleStartExam = (exam: MockExam) => {
     setViewingAttempt(null);
     setGradingError(null);
+    setSelfGradeMode(false);
+    setSelfPoints({});
     setActiveExamId(exam.id);
     setSecondsLeft(exam.durationMinutes * 60);
+  };
+
+  const handleOpenSelfGrade = () => {
+    if (!activeExam) return;
+    const init: Record<string, number> = {};
+    for (const q of activeExam.questions) {
+      init[q.id] = selfPoints[q.id] ?? 0;
+    }
+    setSelfPoints(init);
+    setSelfGradeMode(true);
+  };
+
+  const handleSaveSelfGrade = () => {
+    if (!activeExam) return;
+    const examAnswers = drafts[activeExam.id] ?? {};
+    let earnedPoints = 0;
+    let maxPoints = 0;
+    const questionResults: QuestionGrading[] = activeExam.questions.map((q) => {
+      const earned = Math.max(0, Math.min(q.points, Number(selfPoints[q.id] ?? 0)));
+      earnedPoints += earned;
+      maxPoints += q.points;
+      const ratio = q.points > 0 ? earned / q.points : 0;
+      return {
+        questionId: q.id,
+        earnedPoints: earned,
+        maxPoints: q.points,
+        feedback:
+          ratio >= 0.8
+            ? 'Selbstbewertung: Sicher gelöst.'
+            : ratio >= 0.5
+              ? 'Selbstbewertung: Teilweise korrekt – Details nochmal wiederholen.'
+              : 'Selbstbewertung: Lücke erkannt – Kapitel gezielt nacharbeiten.',
+      };
+    });
+
+    const percentage = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 0;
+    const germanGrade = calculateGermanGrade(percentage);
+    const strengths = activeExam.questions
+      .filter((q) => (selfPoints[q.id] ?? 0) >= q.points * 0.75)
+      .map((q) => `${q.chapter}: ${q.title}`);
+    const weaknesses = activeExam.questions
+      .filter((q) => (selfPoints[q.id] ?? 0) < q.points * 0.5)
+      .map((q) => `${q.chapter}: ${q.title}`);
+
+    const attempt: SavedExamAttempt = {
+      examId: activeExam.id,
+      submittedAt: new Date().toISOString(),
+      answers: examAnswers,
+      grading: {
+        earnedPoints,
+        maxPoints,
+        percentage,
+        germanGrade,
+        overallFeedback:
+          'Selbstbewertung anhand der Musterlösung & Bewertungskriterien gespeichert.',
+        strengths: strengths.length > 0 ? strengths : ['Weiter üben – du baust Routine auf!'],
+        weaknesses:
+          weaknesses.length > 0 ? weaknesses : ['Keine groben Lücken bei dieser Klausur.'],
+        nextStudySteps:
+          weaknesses.length > 0
+            ? weaknesses.slice(0, 3).map((w) => `Karten wiederholen zu: ${w}`)
+            : ['Nächste Probeklausur unter Zeitdruck testen.'],
+        questionResults,
+      },
+    };
+    const updatedAttempts = [attempt, ...attempts];
+    setAttempts(updatedAttempts);
+    saveAttempts(updatedAttempts);
+    setSelfGradeMode(false);
+    setActiveExamId(null);
+    setViewingAttempt(attempt);
+  };
+
+  const handleStudyChapter = (nodeId: string, dueCount: number) => {
+    if (!readiness.docId) return;
+    startStudy({
+      documentId: readiness.docId,
+      scopeNodeId: nodeId,
+      mode: dueCount > 0 ? 'due_ordered' : 'all_ordered',
+      updateFsrs: true,
+      capToExamDate: true,
+      excludeSuspended: true,
+    });
   };
 
   const handleSubmitExam = async () => {
@@ -534,6 +640,44 @@ export const ExamView: React.FC = () => {
                 onChange={(e) => updateAnswer(activeExam.id, q.id, e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
               />
+
+              {selfGradeMode && (
+                <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-xs">
+                  <div className="font-bold text-indigo-800">Musterlösung</div>
+                  <p className="whitespace-pre-wrap leading-relaxed text-slate-700">
+                    {q.modelSolution}
+                  </p>
+                  <div className="font-semibold text-slate-600">
+                    Bewertung: {q.gradingCriteria}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200/70 pt-2">
+                    <label
+                      htmlFor={`self-pts-${q.id}`}
+                      className="font-bold text-slate-800"
+                    >
+                      Deine Punkte (0 – {q.points}):
+                    </label>
+                    <input
+                      id={`self-pts-${q.id}`}
+                      type="number"
+                      min={0}
+                      max={q.points}
+                      step={0.5}
+                      value={selfPoints[q.id] ?? 0}
+                      onChange={(e) =>
+                        setSelfPoints((prev) => ({
+                          ...prev,
+                          [q.id]: Math.max(
+                            0,
+                            Math.min(q.points, Number(e.target.value) || 0),
+                          ),
+                        }))
+                      }
+                      className="w-20 rounded-lg border border-indigo-300 bg-white px-2 py-1 text-right font-bold text-slate-900"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -562,24 +706,46 @@ export const ExamView: React.FC = () => {
             Zurücksetzen
           </button>
 
-          <button
-            type="button"
-            disabled={gradingLoading}
-            onClick={() => void handleSubmitExam()}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
-          >
-            {gradingLoading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                KI wertet aus...
-              </>
+          <div className="flex flex-wrap items-center gap-2">
+            {!selfGradeMode ? (
+              <button
+                type="button"
+                onClick={handleOpenSelfGrade}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Musterlösung & Selbstbewertung
+              </button>
             ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Abgeben & KI-Auswertung starten
-              </>
+              <button
+                type="button"
+                onClick={handleSaveSelfGrade}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:opacity-95"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Selbstbewertung abschließen
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              disabled={gradingLoading}
+              onClick={() => void handleSubmitExam()}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+            >
+              {gradingLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  KI wertet aus...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  Abgeben & KI-Auswertung starten
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -612,13 +778,40 @@ export const ExamView: React.FC = () => {
 
           <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
             <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-indigo-600">
-              Übungsklausur 07.01.: noch {daysUntil('2027-01-07')} Tage
+              Übungsklausur 07.01.: noch {computeDaysUntilExam('2027-01-07')} Tage
             </span>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
-              Hauptklausur 21.01.: noch {daysUntil('2027-01-21')} Tage
+              Hauptklausur 21.01.: noch {computeDaysUntilExam('2027-01-21')} Tage
             </span>
           </div>
         </div>
+
+        {/* Daily Pacing Banner */}
+        {readiness.totalCards > 0 && (
+          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="font-bold text-indigo-900">
+                Tagesplan bis {readiness.examDate.split('-').reverse().join('.')}:{' '}
+                <span className="text-indigo-600">
+                  {readiness.dailyPlan.recommendedNewPerDay > 0
+                    ? `${readiness.dailyPlan.recommendedNewPerDay} neue Karten/Tag`
+                    : 'Alle Karten gesehen!'}
+                </span>{' '}
+                (Ziel: {readiness.dailyPlan.recommendedTotalPerDay} Reviews/Tag)
+              </div>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 border border-indigo-200">
+                Heute: {readiness.dailyPlan.reviewsToday} /{' '}
+                {readiness.dailyPlan.recommendedTotalPerDay} ({readiness.dailyPlan.dailyGoalProgressPct} %)
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                style={{ width: `${readiness.dailyPlan.dailyGoalProgressPct}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Main Progress Bar */}
         <div className="space-y-1.5">
@@ -648,31 +841,63 @@ export const ExamView: React.FC = () => {
           </div>
         </div>
 
-        {/* Chapter Breakdown */}
+        {/* Chapter Breakdown (1-Click Study Launch) */}
         {readiness.chapters.length > 0 && (
-          <div className="grid grid-cols-1 gap-2 border-t border-slate-200 pt-3 sm:grid-cols-2">
-            {readiness.chapters.map((ch) => (
-              <div key={ch.name} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="truncate font-medium text-slate-700 pr-2">
-                    {ch.name}
-                  </span>
-                  <span className="font-bold text-slate-600 shrink-0">{ch.pct}%</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={`h-full rounded-full ${
-                      ch.pct >= 80
-                        ? 'bg-emerald-500'
-                        : ch.pct >= 40
-                          ? 'bg-amber-500'
-                          : 'bg-indigo-500'
-                    }`}
-                    style={{ width: `${ch.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="space-y-2 border-t border-slate-200 pt-3">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-slate-600">
+                Kapitel-Fortschritt (Klick zum direkten Lernen)
+              </span>
+              {(() => {
+                const weakest = [...readiness.chapters].sort((a, b) => a.pct - b.pct)[0];
+                if (!weakest || weakest.pct >= 100) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => handleStudyChapter(weakest.nodeId, weakest.due)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 font-bold text-amber-700 hover:bg-amber-100"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    Schwächstes Kapitel üben
+                  </button>
+                );
+              })()}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {readiness.chapters.map((ch) => (
+                <button
+                  key={ch.nodeId}
+                  type="button"
+                  onClick={() => handleStudyChapter(ch.nodeId, ch.due)}
+                  className="group space-y-1 rounded-xl border border-transparent p-1.5 text-left transition hover:border-indigo-200 hover:bg-indigo-50/40"
+                  title={`${ch.name} direkt lernen (${ch.due} fällig)`}
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="truncate font-medium text-slate-700 pr-2 group-hover:text-indigo-700">
+                      {ch.name}
+                    </span>
+                    <span className="font-bold text-slate-600 shrink-0">
+                      {ch.pct}%{' '}
+                      <span className="font-normal text-slate-400">
+                        ({ch.due > 0 ? `${ch.due} fällig` : `${ch.total}`})
+                      </span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full ${
+                        ch.pct >= 80
+                          ? 'bg-emerald-500'
+                          : ch.pct >= 40
+                            ? 'bg-amber-500'
+                            : 'bg-indigo-500'
+                      }`}
+                      style={{ width: `${ch.pct}%` }}
+                    />
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </section>

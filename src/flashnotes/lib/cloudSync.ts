@@ -141,12 +141,12 @@ function toDbCard(card: FlashcardRecord, userId: string): DbCardRow {
     due_at: card.dueAt,
     stability: card.stability,
     difficulty: card.difficulty,
-    elapsed_days: card.elapsedDays,
-    scheduled_days: card.scheduledDays,
-    learning_steps: card.learningSteps,
-    reps: card.reps,
-    lapses: card.lapses,
-    state: card.state,
+    elapsed_days: Math.round(card.elapsedDays || 0),
+    scheduled_days: Math.round(card.scheduledDays || 0),
+    learning_steps: Math.round(card.learningSteps || 0),
+    reps: Math.round(card.reps || 0),
+    lapses: Math.round(card.lapses || 0),
+    state: Math.round(card.state || 0),
     last_review: card.lastReview,
     suspended: card.suspended,
     created_at: card.createdAt,
@@ -184,8 +184,8 @@ function toDbReviewLog(log: ReviewLog, userId: string): DbReviewLogRow {
     rating: log.rating,
     study_mode: log.studyMode,
     state_before: log.stateBefore,
-    scheduled_days: log.scheduledDays,
-    elapsed_days: log.elapsedDays,
+    scheduled_days: Math.round(log.scheduledDays || 0),
+    elapsed_days: Math.round(log.elapsedDays || 0),
     reviewed_at: log.reviewedAt,
   };
 }
@@ -204,9 +204,21 @@ function fromDbReviewLog(row: DbReviewLogRow): ReviewLog {
 }
 
 /**
+ * Splits an array into fixed-size chunks for safe batched Supabase upserts/deletes.
+ */
+export function chunkArray<T>(items: T[], chunkSize = 250): T[][] {
+  if (chunkSize <= 0) return [items];
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    chunks.push(items.slice(i, i + chunkSize));
+  }
+  return chunks;
+}
+
+/**
  * Topologically orders nodes so parents are inserted before children (satisfying FK constraints).
  */
-function sortNodesParentsFirst(nodes: OutlineNode[]): OutlineNode[] {
+export function sortNodesParentsFirst(nodes: OutlineNode[]): OutlineNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const depthMemo = new Map<string, number>();
 
@@ -290,27 +302,24 @@ export async function pushAllToCloud(
   const client = getSupabaseClient();
   if (!client) throw new Error('Supabase ist nicht konfiguriert.');
 
-  // Delete pending removed items first
+  // Delete pending removed items first (batched to avoid PostgREST URL/payload limits)
   if (state.deletedIds?.cards.length) {
-    const { error } = await client
-      .from('fn_cards')
-      .delete()
-      .in('id', state.deletedIds.cards);
-    if (error) throw error;
+    for (const chunk of chunkArray(state.deletedIds.cards, 250)) {
+      const { error } = await client.from('fn_cards').delete().in('id', chunk);
+      if (error) throw error;
+    }
   }
   if (state.deletedIds?.nodes.length) {
-    const { error } = await client
-      .from('fn_nodes')
-      .delete()
-      .in('id', state.deletedIds.nodes);
-    if (error) throw error;
+    for (const chunk of chunkArray(state.deletedIds.nodes, 250)) {
+      const { error } = await client.from('fn_nodes').delete().in('id', chunk);
+      if (error) throw error;
+    }
   }
   if (state.deletedIds?.documents.length) {
-    const { error } = await client
-      .from('fn_documents')
-      .delete()
-      .in('id', state.deletedIds.documents);
-    if (error) throw error;
+    for (const chunk of chunkArray(state.deletedIds.documents, 250)) {
+      const { error } = await client.from('fn_documents').delete().in('id', chunk);
+      if (error) throw error;
+    }
   }
 
   if (state.documents.length > 0) {
@@ -322,9 +331,7 @@ export async function pushAllToCloud(
 
   if (state.nodes.length > 0) {
     const orderedNodes = sortNodesParentsFirst(state.nodes);
-    const chunkSize = 250;
-    for (let i = 0; i < orderedNodes.length; i += chunkSize) {
-      const slice = orderedNodes.slice(i, i + chunkSize);
+    for (const slice of chunkArray(orderedNodes, 250)) {
       const { error } = await client
         .from('fn_nodes')
         .upsert(slice.map((n) => toDbNode(n, userId)));
@@ -333,9 +340,7 @@ export async function pushAllToCloud(
   }
 
   if (state.cards.length > 0) {
-    const chunkSize = 250;
-    for (let i = 0; i < state.cards.length; i += chunkSize) {
-      const slice = state.cards.slice(i, i + chunkSize);
+    for (const slice of chunkArray(state.cards, 250)) {
       const { error } = await client
         .from('fn_cards')
         .upsert(slice.map((c) => toDbCard(c, userId)));
@@ -344,11 +349,13 @@ export async function pushAllToCloud(
   }
 
   if (state.reviewLogs.length > 0) {
-    const recentLogs = state.reviewLogs.slice(0, 500);
-    const { error } = await client
-      .from('fn_review_logs')
-      .upsert(recentLogs.map((l) => toDbReviewLog(l, userId)));
-    if (error) throw error;
+    const recentLogs = state.reviewLogs.slice(0, 2000);
+    for (const slice of chunkArray(recentLogs, 250)) {
+      const { error } = await client
+        .from('fn_review_logs')
+        .upsert(slice.map((l) => toDbReviewLog(l, userId)));
+      if (error) throw error;
+    }
   }
 
   const { error: settingsError } = await client.from('fn_user_settings').upsert({
