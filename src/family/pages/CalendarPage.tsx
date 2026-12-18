@@ -8,6 +8,7 @@ import {
 } from '../components/CalendarEventForm';
 import { CalendarMonthGrid } from '../components/CalendarMonthGrid';
 import { useFamily } from '../FamilyContext';
+import { buildFamilyCalendarIcs } from '../calendarExport';
 import { familyService } from '../familyService';
 import type { EventCategory, FamilyEvent, Profile, RsvpStatus } from '../types';
 import { UiAlert, UiButton, UiCard, UiConfirmModal } from '../ui';
@@ -192,6 +193,26 @@ export const CalendarPage: React.FC = () => {
     }
   };
 
+  const handleExportIcs = () => {
+    const toExport = filteredEvents.length > 0 ? filteredEvents : events;
+    if (toExport.length === 0) {
+      setFeedbackError('Keine Termine zum Exportieren vorhanden.');
+      return;
+    }
+    const ics = buildFamilyCalendarIcs(toExport);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'familienkalender.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setFeedbackSuccess(`${toExport.length} Termin(e) als .ics exportiert!`);
+    setTimeout(() => setFeedbackSuccess(null), 4000);
+  };
+
   const deleteModalMessage = eventToDelete
     ? `Möchtest du den Termin "${eventToDelete.title}" wirklich aus dem Familienkalender entfernen? Dies kann nicht rückgängig gemacht werden.`
     : '';
@@ -204,10 +225,17 @@ export const CalendarPage: React.FC = () => {
           <h1 className="page-title">Familien-Kalender</h1>
           <p className="page-subtitle">Gemeinsame Termine & Feste</p>
         </div>
-        <div className="w-full sm:w-auto shrink-0">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto shrink-0">
           <UiButton
             variant="secondary"
-            extraClass="w-full sm:w-auto"
+            extraClass="flex-1 sm:flex-none"
+            onClick={handleExportIcs}
+          >
+            <span>📅 .ics Export</span>
+          </UiButton>
+          <UiButton
+            variant="secondary"
+            extraClass="flex-1 sm:flex-none"
             onClick={() => setShowCreatePanel((prev) => !prev)}
           >
             <span>{showCreatePanel ? '✕ Schließen' : '+ Neuer Termin'}</span>
