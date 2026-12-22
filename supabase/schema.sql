@@ -867,3 +867,200 @@ create policy "fn_coding_dojo_delete_own"
   for delete
   to authenticated
   using ((select auth.uid()) = user_id);
+
+-- -----------------------------------------------------------------------------
+-- 12. Shared Family Planning ("Essen & Einkauf")
+-- Meal planning, shared shopping list, and organization tasks with Realtime
+-- -----------------------------------------------------------------------------
+create or replace function public.family_planning_set_updated_at()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create table if not exists public.family_meal_items (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  course text not null default 'main' check (course in ('starter', 'salad', 'main', 'side', 'dessert', 'drinks', 'other')),
+  day_label text not null default '',
+  notes text not null default '',
+  assigned_to uuid references public.profiles(id) on delete set null,
+  status text not null default 'planned' check (status in ('idea', 'planned', 'ready')),
+  votes jsonb not null default '[]'::jsonb,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_family_meal_items_updated_at on public.family_meal_items;
+create trigger trg_family_meal_items_updated_at
+  before update on public.family_meal_items
+  for each row execute function public.family_planning_set_updated_at();
+
+create index if not exists idx_family_meal_items_course_created
+  on public.family_meal_items(course, created_at);
+
+create index if not exists idx_family_meal_items_assigned_to
+  on public.family_meal_items(assigned_to);
+
+create index if not exists idx_family_meal_items_created_by
+  on public.family_meal_items(created_by);
+
+create table if not exists public.family_shopping_items (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  quantity text not null default '',
+  category text not null default 'other' check (category in ('produce', 'meat_fish', 'dairy', 'bakery', 'drinks', 'pantry', 'decor', 'other')),
+  notes text not null default '',
+  assigned_to uuid references public.profiles(id) on delete set null,
+  checked boolean not null default false,
+  checked_by uuid references public.profiles(id) on delete set null,
+  checked_at timestamptz,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_family_shopping_items_checked_category
+  on public.family_shopping_items(checked, category, created_at);
+
+create index if not exists idx_family_shopping_items_assigned_to
+  on public.family_shopping_items(assigned_to);
+
+create index if not exists idx_family_shopping_items_checked_by
+  on public.family_shopping_items(checked_by);
+
+create index if not exists idx_family_shopping_items_created_by
+  on public.family_shopping_items(created_by);
+
+create table if not exists public.family_orga_tasks (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  notes text not null default '',
+  day_label text not null default '',
+  assigned_to uuid references public.profiles(id) on delete set null,
+  done boolean not null default false,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_family_orga_tasks_done_created
+  on public.family_orga_tasks(done, created_at);
+
+create index if not exists idx_family_orga_tasks_assigned_to
+  on public.family_orga_tasks(assigned_to);
+
+create index if not exists idx_family_orga_tasks_created_by
+  on public.family_orga_tasks(created_by);
+
+grant select, insert, update, delete on public.family_meal_items to authenticated;
+grant select, insert, update, delete on public.family_shopping_items to authenticated;
+grant select, insert, update, delete on public.family_orga_tasks to authenticated;
+
+alter table public.family_meal_items enable row level security;
+alter table public.family_shopping_items enable row level security;
+alter table public.family_orga_tasks enable row level security;
+
+-- Policies for public.family_meal_items
+drop policy if exists "Authenticated users can select family_meal_items" on public.family_meal_items;
+create policy "Authenticated users can select family_meal_items"
+  on public.family_meal_items for select to authenticated
+  using ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can insert family_meal_items" on public.family_meal_items;
+create policy "Authenticated users can insert family_meal_items"
+  on public.family_meal_items for insert to authenticated
+  with check ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can update family_meal_items" on public.family_meal_items;
+create policy "Authenticated users can update family_meal_items"
+  on public.family_meal_items for update to authenticated
+  using ((select auth.uid()) is not null)
+  with check ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can delete family_meal_items" on public.family_meal_items;
+create policy "Authenticated users can delete family_meal_items"
+  on public.family_meal_items for delete to authenticated
+  using ((select auth.uid()) is not null);
+
+-- Policies for public.family_shopping_items
+drop policy if exists "Authenticated users can select family_shopping_items" on public.family_shopping_items;
+create policy "Authenticated users can select family_shopping_items"
+  on public.family_shopping_items for select to authenticated
+  using ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can insert family_shopping_items" on public.family_shopping_items;
+create policy "Authenticated users can insert family_shopping_items"
+  on public.family_shopping_items for insert to authenticated
+  with check ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can update family_shopping_items" on public.family_shopping_items;
+create policy "Authenticated users can update family_shopping_items"
+  on public.family_shopping_items for update to authenticated
+  using ((select auth.uid()) is not null)
+  with check ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can delete family_shopping_items" on public.family_shopping_items;
+create policy "Authenticated users can delete family_shopping_items"
+  on public.family_shopping_items for delete to authenticated
+  using ((select auth.uid()) is not null);
+
+-- Policies for public.family_orga_tasks
+drop policy if exists "Authenticated users can select family_orga_tasks" on public.family_orga_tasks;
+create policy "Authenticated users can select family_orga_tasks"
+  on public.family_orga_tasks for select to authenticated
+  using ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can insert family_orga_tasks" on public.family_orga_tasks;
+create policy "Authenticated users can insert family_orga_tasks"
+  on public.family_orga_tasks for insert to authenticated
+  with check ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can update family_orga_tasks" on public.family_orga_tasks;
+create policy "Authenticated users can update family_orga_tasks"
+  on public.family_orga_tasks for update to authenticated
+  using ((select auth.uid()) is not null)
+  with check ((select auth.uid()) is not null);
+
+drop policy if exists "Authenticated users can delete family_orga_tasks" on public.family_orga_tasks;
+create policy "Authenticated users can delete family_orga_tasks"
+  on public.family_orga_tasks for delete to authenticated
+  using ((select auth.uid()) is not null);
+
+-- Idempotent Supabase Realtime publication registration
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'family_meal_items'
+    ) then
+      alter publication supabase_realtime add table public.family_meal_items;
+    end if;
+
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'family_shopping_items'
+    ) then
+      alter publication supabase_realtime add table public.family_shopping_items;
+    end if;
+
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'family_orga_tasks'
+    ) then
+      alter publication supabase_realtime add table public.family_orga_tasks;
+    end if;
+  end if;
+end $$;

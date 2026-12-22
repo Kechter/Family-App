@@ -2,7 +2,14 @@ import React from 'react';
 import { useFamily } from '../FamilyContext';
 import { UiAvatar, UiBadge, UiButton } from '../ui';
 
-export type AppRoute = 'login' | 'wichteln' | 'calendar' | 'profile' | 'lernen' | 'gym';
+export type AppRoute =
+  | 'login'
+  | 'planung'
+  | 'wichteln'
+  | 'calendar'
+  | 'profile'
+  | 'lernen'
+  | 'gym';
 export type FamilyRoute = Exclude<AppRoute, 'login'>;
 
 export interface FamilyShellProps {
@@ -66,8 +73,8 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
         <div className="max-w-5xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo + Brand Name */}
           <a
-            href="#/wichteln"
-            onClick={(e) => handleLinkClick(e, 'wichteln')}
+            href="#/planung"
+            onClick={(e) => handleLinkClick(e, 'planung')}
             className="flex items-center gap-2 sm:gap-3 group transition-transform active:scale-95 flex-shrink-0"
           >
             <img
@@ -88,10 +95,10 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
           {/* Desktop Top Navigation Tabs */}
           <nav className="hidden md:flex items-center gap-1.5 bg-surface-alt/75 p-1 rounded-card border border-border/70">
             <a
-              href="#/wichteln"
-              onClick={(e) => handleLinkClick(e, 'wichteln')}
+              href="#/planung"
+              onClick={(e) => handleLinkClick(e, 'planung')}
               className={`nav-pill ${
-                route === 'wichteln' ? 'nav-pill-active' : ''
+                route === 'planung' ? 'nav-pill-active' : ''
               }`.trim()}
             >
               <svg
@@ -105,10 +112,10 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2m-14 0v7a2 2 0 002 2h10a2 2 0 002-2v-7"
+                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
                 />
               </svg>
-              Wichteln
+              Planung
             </a>
 
             <a
@@ -285,10 +292,10 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
           }`}
         >
           <a
-            href="#/wichteln"
-            onClick={(e) => handleLinkClick(e, 'wichteln')}
+            href="#/planung"
+            onClick={(e) => handleLinkClick(e, 'planung')}
             className={`mobile-tab ${
-              route === 'wichteln' ? 'mobile-tab-active' : ''
+              route === 'planung' ? 'mobile-tab-active' : ''
             }`.trim()}
           >
             <svg
@@ -302,10 +309,10 @@ export const FamilyShell: React.FC<FamilyShellProps> = ({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeWidth={2}
-                d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2m-14 0v7a2 2 0 002 2h10a2 2 0 002-2v-7"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
               />
             </svg>
-            <span>Wichteln</span>
+            <span>Planung</span>
           </a>
 
           <a

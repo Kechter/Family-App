@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FamilyProvider, useFamily } from './family/FamilyContext';
 import { FamilyShell, type AppRoute } from './family/components/FamilyShell';
 import { LoginPage } from './family/pages/LoginPage';
+import { PlanungPage } from './family/pages/PlanungPage';
 import { WichtelnPage } from './family/pages/WichtelnPage';
 import { CalendarPage } from './family/pages/CalendarPage';
 import { ProfilePage } from './family/pages/ProfilePage';
@@ -9,14 +10,16 @@ import { FlashNotesApp } from './flashnotes/FlashNotesApp';
 import { GymApp } from './gym/GymApp';
 
 function parseHashRoute(): AppRoute {
-  if (typeof window === 'undefined') return 'wichteln';
+  if (typeof window === 'undefined') return 'planung';
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
   if (raw === 'login' || raw === 'register') return 'login';
+  if (raw === 'planung') return 'planung';
+  if (raw === 'wichteln') return 'wichteln';
   if (raw === 'calendar') return 'calendar';
   if (raw === 'profile') return 'profile';
   if (raw === 'lernen') return 'lernen';
   if (raw === 'gym') return 'gym';
-  return 'wichteln';
+  return 'planung';
 }
 
 const RouterView: React.FC = () => {
@@ -47,7 +50,7 @@ const RouterView: React.FC = () => {
       return;
     }
     if (currentUser && route === 'login') {
-      navigate('wichteln');
+      navigate('planung');
       return;
     }
     if (
@@ -55,7 +58,7 @@ const RouterView: React.FC = () => {
       (route === 'lernen' || route === 'gym') &&
       currentUser.role !== 'admin'
     ) {
-      navigate('wichteln');
+      navigate('planung');
     }
   }, [currentUser, loadingAuth, route, navigate]);
 
@@ -71,24 +74,29 @@ const RouterView: React.FC = () => {
   }
 
   if (!currentUser || route === 'login') {
-    return <LoginPage onSuccessNavigate={() => navigate('wichteln')} />;
+    return <LoginPage onSuccessNavigate={() => navigate('planung')} />;
   }
 
   const effectiveRoute =
     (route === 'lernen' || route === 'gym') && currentUser.role !== 'admin'
-      ? 'wichteln'
+      ? 'planung'
       : route;
 
   return (
     <FamilyShell route={effectiveRoute} onNavigate={navigate}>
-      {effectiveRoute === 'wichteln' && <WichtelnPage />}
+      {effectiveRoute === 'planung' && (
+        <PlanungPage onOpenWichteln={() => navigate('wichteln')} />
+      )}
+      {effectiveRoute === 'wichteln' && (
+        <WichtelnPage onBackToPlanung={() => navigate('planung')} />
+      )}
       {effectiveRoute === 'calendar' && <CalendarPage />}
       {effectiveRoute === 'profile' && <ProfilePage />}
       {effectiveRoute === 'lernen' && currentUser.role === 'admin' && (
-        <FlashNotesApp onBackToFamily={() => navigate('wichteln')} />
+        <FlashNotesApp onBackToFamily={() => navigate('planung')} />
       )}
       {effectiveRoute === 'gym' && currentUser.role === 'admin' && (
-        <GymApp onBackToFamily={() => navigate('wichteln')} />
+        <GymApp onBackToFamily={() => navigate('planung')} />
       )}
     </FamilyShell>
   );

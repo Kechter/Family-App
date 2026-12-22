@@ -24,7 +24,13 @@ import {
 type ActiveTab = 'none' | 'participants' | 'admin';
 type ConfirmAction = 'draw' | 'reset' | null;
 
-export const WichtelnPage: React.FC = () => {
+export interface WichtelnPageProps {
+  onBackToPlanung?: () => void;
+}
+
+export const WichtelnPage: React.FC<WichtelnPageProps> = ({
+  onBackToPlanung,
+}) => {
   const { currentUser } = useFamily();
 
   const [round, setRound] = useState<WichtelRound | null>(null);
@@ -260,6 +266,19 @@ export const WichtelnPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto page-container">
+      {onBackToPlanung && (
+        <div>
+          <UiButton
+            variant="ghost"
+            size="sm"
+            extraClass="!px-2.5 !min-h-[36px] text-xs"
+            onClick={onBackToPlanung}
+          >
+            ← Zurück zu Essen &amp; Einkauf
+          </UiButton>
+        </div>
+      )}
+
       <div className="page-header">
         <h1 className="page-title">
           🎄 {round ? round.title : 'Wichteln'}

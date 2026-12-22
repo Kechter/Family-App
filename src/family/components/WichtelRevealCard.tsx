@@ -48,7 +48,7 @@ export const WichtelRevealCard: React.FC<WichtelRevealCardProps> = ({
   onReveal,
 }) => {
   const [isOpening, setIsOpening] = useState(false);
-  const [hiddenForPrivacy, setHiddenForPrivacy] = useState(false);
+  const [hiddenForPrivacy, setHiddenForPrivacy] = useState(true);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -66,6 +66,7 @@ export const WichtelRevealCard: React.FC<WichtelRevealCardProps> = ({
       timerRef.current = null;
       try {
         await onReveal();
+        setHiddenForPrivacy(false);
       } finally {
         setIsOpening(false);
       }
@@ -155,9 +156,15 @@ export const WichtelRevealCard: React.FC<WichtelRevealCardProps> = ({
       return (
         <UiCard className="text-center py-8 space-y-4">
           <div className="text-5xl leading-none">🙈</div>
-          <h2 className="text-lg font-bold text-main">
-            Dein Wichtel-Los ist kurz verborgen
-          </h2>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h2 className="text-lg font-bold text-main">
+              Dein Wichtel-Los ist verborgen
+            </h2>
+            <p className="text-sm text-muted">
+              Stell kurz sicher, dass dir niemand über die Schulter schaut, bevor
+              du es aufklappst.
+            </p>
+          </div>
           <div>
             <UiButton
               variant="secondary"

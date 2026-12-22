@@ -7,8 +7,14 @@ import {
   WICHTEL_COLORS,
   type EventCategory,
   type FamilyEvent,
+  type FamilyMealItem,
+  type FamilyOrgaTask,
+  type FamilyShoppingItem,
+  type MealCourse,
+  type MealStatus,
   type Profile,
   type RsvpStatus,
+  type ShoppingCategory,
   type WichtelAssignmentView,
   type WichtelColor,
   type WichtelExclusion,
@@ -25,6 +31,9 @@ interface DemoStorageState {
   rounds: WichtelRound[];
   participants: WichtelParticipant[];
   events: FamilyEvent[];
+  mealItems: FamilyMealItem[];
+  shoppingItems: FamilyShoppingItem[];
+  orgaTasks: FamilyOrgaTask[];
 }
 
 export interface WichtelAssignmentResult {
@@ -137,6 +146,244 @@ class FamilyService {
   // ---------------------------------------------------------------------------
   // Demo Storage Helpers
   // ---------------------------------------------------------------------------
+  private normalizeMealItem(row: FamilyMealItem): FamilyMealItem {
+    return {
+      ...row,
+      votes: Array.isArray(row.votes)
+        ? Array.from(
+            new Set(row.votes.filter((v): v is string => typeof v === 'string')),
+          )
+        : [],
+    };
+  }
+
+  private createDefaultPlanningDemoData(): {
+    mealItems: FamilyMealItem[];
+    shoppingItems: FamilyShoppingItem[];
+    orgaTasks: FamilyOrgaTask[];
+  } {
+    const baseMs = Date.now();
+    const ts = (offsetSeconds: number) =>
+      new Date(baseMs + offsetSeconds * 1000).toISOString();
+
+    const mainIdeaTitles = [
+      'Buzhenina',
+      'Fleisch nach französischer Art (Mjaso po-franzuski)',
+      'Gans oder Ente mit Äpfeln und Backpflaumen',
+      'Schaschlik-Pfanne / Ofenspieße',
+      'Rinder- oder Schmorbraten in Rotwein-Pflaumen-Sauce',
+      'Gefüllte Rouladen / Schweinefilet im Speckmantel',
+      'Hähnchen-Tabaka (Zyplenok tabaka)',
+      'Gefüllte Hähnchenoberkeulen / Schenkel-Rouladen',
+    ];
+
+    const saladIdeaTitles = [
+      'Olivje',
+      'Hering im Pelzmantel (Seld pod schuboj)',
+      'Vinegret',
+    ];
+
+    const ideaMeals: FamilyMealItem[] = [
+      ...mainIdeaTitles.map((title, idx) => ({
+        id: `demo-idea-main-${idx + 1}`,
+        title,
+        course: 'main' as const,
+        day_label: '',
+        notes: '',
+        assigned_to: null,
+        status: 'idea' as const,
+        votes: [],
+        created_by: null,
+        created_at: ts(idx),
+        updated_at: ts(idx),
+      })),
+      ...saladIdeaTitles.map((title, idx) => ({
+        id: `demo-idea-salad-${idx + 1}`,
+        title,
+        course: 'salad' as const,
+        day_label: '',
+        notes: '',
+        assigned_to: null,
+        status: 'idea' as const,
+        votes: [],
+        created_by: null,
+        created_at: ts(mainIdeaTitles.length + idx),
+        updated_at: ts(mainIdeaTitles.length + idx),
+      })),
+    ];
+
+    const now = ts(20);
+    return {
+      mealItems: [
+        ...ideaMeals,
+        {
+          id: 'demo-meal-1',
+          title: 'Festliche Kartoffelsuppe mit Croûtons',
+          course: 'starter',
+          day_label: 'Heiligabend (24.12.)',
+          notes: 'Gerne vegetarisch, schon am Vortag vorbereiten',
+          assigned_to: 'demo-user-4',
+          status: 'planned',
+          votes: [],
+          created_by: 'demo-user-2',
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: 'demo-meal-2',
+          title: 'Weihnachtsgans mit Rotkohl & Klößen',
+          course: 'main',
+          day_label: '1. Weihnachtstag (25.12.)',
+          notes: 'Klassisch mit Orangensauce',
+          assigned_to: 'demo-user-2',
+          status: 'planned',
+          votes: [],
+          created_by: 'demo-user-2',
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: 'demo-meal-3',
+          title: 'Raclette & Ofengemüse',
+          course: 'main',
+          day_label: 'Heiligabend (24.12.)',
+          notes: 'Entspannt für alle am Heiligabend',
+          assigned_to: 'demo-user-3',
+          status: 'ready',
+          votes: [],
+          created_by: 'demo-user-1',
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: 'demo-meal-4',
+          title: 'Zimt-Panna-Cotta & Lebkuchenmousse',
+          course: 'dessert',
+          day_label: '1. Weihnachtstag (25.12.)',
+          notes: 'Noch kleine Gläschen mitbringen',
+          assigned_to: null,
+          status: 'idea',
+          votes: [],
+          created_by: 'demo-user-1',
+          created_at: now,
+          updated_at: now,
+        },
+        {
+          id: 'demo-meal-5',
+          title: 'Winzer-Glühwein & alkoholfreier Punsch',
+          course: 'drinks',
+          day_label: 'Heiligabend (24.12.)',
+          notes: 'Mit Zimtstangen und Orangenscheiben',
+          assigned_to: 'demo-user-1',
+          status: 'planned',
+          votes: [],
+          created_by: 'demo-user-1',
+          created_at: now,
+          updated_at: now,
+        },
+      ],
+      shoppingItems: [
+        {
+          id: 'demo-shop-1',
+          name: 'Festkochende Kartoffeln',
+          quantity: '2,5 kg',
+          category: 'produce',
+          notes: 'Für Raclette & Suppe',
+          assigned_to: 'demo-user-3',
+          checked: false,
+          checked_by: null,
+          checked_at: null,
+          created_by: 'demo-user-2',
+          created_at: now,
+        },
+        {
+          id: 'demo-shop-2',
+          name: 'Raclette-Käse & Gruyère',
+          quantity: '800 g',
+          category: 'dairy',
+          notes: 'In Scheiben geschnitten',
+          assigned_to: null,
+          checked: false,
+          checked_by: null,
+          checked_at: null,
+          created_by: 'demo-user-1',
+          created_at: now,
+        },
+        {
+          id: 'demo-shop-3',
+          name: 'Frisches Baguette & Ciabatta',
+          quantity: '3 Stück',
+          category: 'bakery',
+          notes: 'Am 24.12. vormittags holen',
+          assigned_to: 'demo-user-5',
+          checked: false,
+          checked_by: null,
+          checked_at: null,
+          created_by: 'demo-user-2',
+          created_at: now,
+        },
+        {
+          id: 'demo-shop-4',
+          name: 'Apfelsaft naturtrüb & Gewürze',
+          quantity: '3 Liter',
+          category: 'drinks',
+          notes: 'Für Kinderpunsch',
+          assigned_to: 'demo-user-1',
+          checked: true,
+          checked_by: 'demo-user-1',
+          checked_at: now,
+          created_by: 'demo-user-1',
+          created_at: now,
+        },
+        {
+          id: 'demo-shop-5',
+          name: 'Bienenwachskerzen & Servietten',
+          quantity: '2 Packungen',
+          category: 'decor',
+          notes: 'Dunkelrot oder Tannengrün',
+          assigned_to: null,
+          checked: false,
+          checked_by: null,
+          checked_at: null,
+          created_by: 'demo-user-4',
+          created_at: now,
+        },
+      ],
+      orgaTasks: [
+        {
+          id: 'demo-orga-1',
+          title: 'Raclette-Gerät aus dem Keller holen & reinigen',
+          notes: 'Verlängerungskabel mit einpacken',
+          day_label: 'Heiligabend (24.12.)',
+          assigned_to: 'demo-user-3',
+          done: false,
+          created_by: 'demo-user-1',
+          created_at: now,
+        },
+        {
+          id: 'demo-orga-2',
+          title: 'Weihnachts-Playlist zusammenstellen',
+          notes: 'Ruhige Musik fürs Essen',
+          day_label: 'Allgemein',
+          assigned_to: 'demo-user-5',
+          done: true,
+          created_by: 'demo-user-5',
+          created_at: now,
+        },
+        {
+          id: 'demo-orga-3',
+          title: 'Tischdeko & Namenskärtchen vorbereiten',
+          notes: 'Tannenzweige vom Spaziergang mitbringen',
+          day_label: 'Heiligabend (24.12.)',
+          assigned_to: null,
+          done: false,
+          created_by: 'demo-user-4',
+          created_at: now,
+        },
+      ],
+    };
+  }
+
   private getDemoState(): DemoStorageState {
     const raw =
       typeof localStorage !== 'undefined'
@@ -144,7 +391,41 @@ class FamilyService {
         : null;
     if (raw) {
       try {
-        return JSON.parse(raw) as DemoStorageState;
+        const parsed = JSON.parse(raw) as Partial<DemoStorageState>;
+        if (
+          Array.isArray(parsed.profiles) &&
+          Array.isArray(parsed.rounds) &&
+          Array.isArray(parsed.participants) &&
+          Array.isArray(parsed.events)
+        ) {
+          const defaults = this.createDefaultPlanningDemoData();
+          const hydratedMealItems = Array.isArray(parsed.mealItems)
+            ? parsed.mealItems.map((m) => this.normalizeMealItem(m))
+            : defaults.mealItems;
+          const hydrated: DemoStorageState = {
+            profiles: parsed.profiles,
+            passwords: parsed.passwords ?? {},
+            currentUserId: parsed.currentUserId ?? null,
+            rounds: parsed.rounds,
+            participants: parsed.participants,
+            events: parsed.events,
+            mealItems: hydratedMealItems,
+            shoppingItems: Array.isArray(parsed.shoppingItems)
+              ? parsed.shoppingItems
+              : defaults.shoppingItems,
+            orgaTasks: Array.isArray(parsed.orgaTasks)
+              ? parsed.orgaTasks
+              : defaults.orgaTasks,
+          };
+          const needsPlanningSeed =
+            !Array.isArray(parsed.mealItems) ||
+            !Array.isArray(parsed.shoppingItems) ||
+            !Array.isArray(parsed.orgaTasks);
+          if (needsPlanningSeed) {
+            this.saveDemoState(hydrated);
+          }
+          return hydrated;
+        }
       } catch {
         // reseed below
       }
@@ -358,6 +639,8 @@ class FamilyService {
       },
     ];
 
+    const planningDefaults = this.createDefaultPlanningDemoData();
+
     const state: DemoStorageState = {
       profiles: defaultProfiles,
       passwords: defaultPasswords,
@@ -365,6 +648,7 @@ class FamilyService {
       rounds: [defaultRound],
       participants: defaultParticipants,
       events: defaultEvents,
+      ...planningDefaults,
     };
 
     this.saveDemoState(state);
@@ -1310,6 +1594,497 @@ class FamilyService {
       .single();
     if (error) throw new Error(error.message);
     return data as FamilyEvent;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared Family Planning ("Essen & Einkauf")
+  // ---------------------------------------------------------------------------
+  async getMealItems(): Promise<FamilyMealItem[]> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      return [...state.mealItems]
+        .map((m) => this.normalizeMealItem(m))
+        .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    }
+    const { data, error } = await this.client!
+      .from('family_meal_items')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as FamilyMealItem[]).map((row) =>
+      this.normalizeMealItem(row),
+    );
+  }
+
+  async createMealItem(input: {
+    title: string;
+    course?: MealCourse;
+    day_label?: string;
+    notes?: string;
+    assigned_to?: string | null;
+    status?: MealStatus;
+    created_by?: string | null;
+  }): Promise<FamilyMealItem> {
+    const cleanTitle = input.title.trim();
+    if (!cleanTitle) throw new Error('Bitte einen Titel eingeben.');
+
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const now = new Date().toISOString();
+      const created: FamilyMealItem = {
+        id: 'demo-meal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title: cleanTitle,
+        course: input.course ?? 'main',
+        day_label: input.day_label?.trim() ?? '',
+        notes: input.notes?.trim() ?? '',
+        assigned_to: input.assigned_to ?? null,
+        status: input.status ?? 'planned',
+        votes: [],
+        created_by: input.created_by ?? state.currentUserId ?? null,
+        created_at: now,
+        updated_at: now,
+      };
+      state.mealItems.push(created);
+      this.saveDemoState(state);
+      return this.normalizeMealItem(created);
+    }
+
+    const { data, error } = await this.client!
+      .from('family_meal_items')
+      .insert({
+        title: cleanTitle,
+        course: input.course ?? 'main',
+        day_label: input.day_label?.trim() ?? '',
+        notes: input.notes?.trim() ?? '',
+        assigned_to: input.assigned_to ?? null,
+        status: input.status ?? 'planned',
+        votes: [],
+        created_by: input.created_by ?? null,
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return this.normalizeMealItem(data as FamilyMealItem);
+  }
+
+  async updateMealItem(
+    id: string,
+    patch: Partial<Omit<FamilyMealItem, 'id' | 'created_at'>>,
+  ): Promise<FamilyMealItem> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const idx = state.mealItems.findIndex((m) => m.id === id);
+      if (idx === -1) throw new Error('Gericht nicht gefunden.');
+      const updated: FamilyMealItem = this.normalizeMealItem({
+        ...state.mealItems[idx],
+        ...patch,
+        updated_at: new Date().toISOString(),
+      });
+      state.mealItems[idx] = updated;
+      this.saveDemoState(state);
+      return updated;
+    }
+
+    const payload = {
+      ...patch,
+      updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await this.client!
+      .from('family_meal_items')
+      .update(payload)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return this.normalizeMealItem(data as FamilyMealItem);
+  }
+
+  async toggleMealVote(id: string, userId: string): Promise<FamilyMealItem> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const idx = state.mealItems.findIndex((m) => m.id === id);
+      if (idx === -1) throw new Error('Gericht nicht gefunden.');
+      const currentVotes = Array.isArray(state.mealItems[idx].votes)
+        ? Array.from(
+            new Set(
+              state.mealItems[idx].votes.filter(
+                (v): v is string => typeof v === 'string',
+              ),
+            ),
+          )
+        : [];
+      const hasVoted = currentVotes.includes(userId);
+      const nextVotes = hasVoted
+        ? currentVotes.filter((uid) => uid !== userId)
+        : Array.from(new Set([...currentVotes, userId]));
+      const updated: FamilyMealItem = this.normalizeMealItem({
+        ...state.mealItems[idx],
+        votes: nextVotes,
+        updated_at: new Date().toISOString(),
+      });
+      state.mealItems[idx] = updated;
+      this.saveDemoState(state);
+      return updated;
+    }
+
+    const { data: currentRow, error: fetchErr } = await this.client!
+      .from('family_meal_items')
+      .select('votes')
+      .eq('id', id)
+      .single();
+    if (fetchErr || !currentRow) throw new Error('Gericht nicht gefunden.');
+
+    const rawVotes = (currentRow as { votes?: unknown }).votes;
+    const currentVotes = Array.isArray(rawVotes)
+      ? Array.from(
+          new Set(rawVotes.filter((v): v is string => typeof v === 'string')),
+        )
+      : [];
+    const hasVoted = currentVotes.includes(userId);
+    const nextVotes = hasVoted
+      ? currentVotes.filter((uid) => uid !== userId)
+      : Array.from(new Set([...currentVotes, userId]));
+
+    const { data, error } = await this.client!
+      .from('family_meal_items')
+      .update({
+        votes: nextVotes,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return this.normalizeMealItem(data as FamilyMealItem);
+  }
+
+  async deleteMealItem(id: string): Promise<void> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      state.mealItems = state.mealItems.filter((m) => m.id !== id);
+      this.saveDemoState(state);
+      return;
+    }
+    const { error } = await this.client!
+      .from('family_meal_items')
+      .delete()
+      .eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
+  async getShoppingItems(): Promise<FamilyShoppingItem[]> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      return [...state.shoppingItems].sort((a, b) =>
+        a.created_at.localeCompare(b.created_at),
+      );
+    }
+    const { data, error } = await this.client!
+      .from('family_shopping_items')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as FamilyShoppingItem[];
+  }
+
+  async createShoppingItem(input: {
+    name: string;
+    quantity?: string;
+    category?: ShoppingCategory;
+    notes?: string;
+    assigned_to?: string | null;
+    checked?: boolean;
+    checked_by?: string | null;
+    created_by?: string | null;
+  }): Promise<FamilyShoppingItem> {
+    const cleanName = input.name.trim();
+    if (!cleanName) throw new Error('Bitte einen Artikel eingeben.');
+
+    const isChecked = Boolean(input.checked);
+    const now = new Date().toISOString();
+
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const created: FamilyShoppingItem = {
+        id: 'demo-shop-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name: cleanName,
+        quantity: input.quantity?.trim() ?? '',
+        category: input.category ?? 'other',
+        notes: input.notes?.trim() ?? '',
+        assigned_to: input.assigned_to ?? null,
+        checked: isChecked,
+        checked_by: isChecked ? (input.checked_by ?? null) : null,
+        checked_at: isChecked ? now : null,
+        created_by: input.created_by ?? state.currentUserId ?? null,
+        created_at: now,
+      };
+      state.shoppingItems.push(created);
+      this.saveDemoState(state);
+      return created;
+    }
+
+    const { data, error } = await this.client!
+      .from('family_shopping_items')
+      .insert({
+        name: cleanName,
+        quantity: input.quantity?.trim() ?? '',
+        category: input.category ?? 'other',
+        notes: input.notes?.trim() ?? '',
+        assigned_to: input.assigned_to ?? null,
+        checked: isChecked,
+        checked_by: isChecked ? (input.checked_by ?? null) : null,
+        checked_at: isChecked ? now : null,
+        created_by: input.created_by ?? null,
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as FamilyShoppingItem;
+  }
+
+  async createShoppingItemsBatch(
+    items: Array<{
+      name: string;
+      quantity?: string;
+      category?: ShoppingCategory;
+      notes?: string;
+      assigned_to?: string | null;
+      checked?: boolean;
+      checked_by?: string | null;
+      created_by?: string | null;
+    }>,
+  ): Promise<FamilyShoppingItem[]> {
+    const now = new Date().toISOString();
+    const rows = items
+      .map((item) => {
+        const cleanName = item.name.trim();
+        if (!cleanName) return null;
+        const isChecked = Boolean(item.checked);
+        return {
+          name: cleanName,
+          quantity: item.quantity?.trim() ?? '',
+          category: item.category ?? ('other' as ShoppingCategory),
+          notes: item.notes?.trim() ?? '',
+          assigned_to: item.assigned_to ?? null,
+          checked: isChecked,
+          checked_by: isChecked ? (item.checked_by ?? null) : null,
+          checked_at: isChecked ? now : null,
+          created_by: item.created_by ?? null,
+        };
+      })
+      .filter((row): row is NonNullable<typeof row> => row !== null);
+
+    if (rows.length === 0) return [];
+
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const created: FamilyShoppingItem[] = rows.map((row, idx) => ({
+        id:
+          'demo-shop-' +
+          Date.now() +
+          '-' +
+          idx +
+          '-' +
+          Math.random().toString(36).slice(2, 6),
+        ...row,
+        created_by: row.created_by ?? state.currentUserId ?? null,
+        created_at: now,
+      }));
+      state.shoppingItems.push(...created);
+      this.saveDemoState(state);
+      return created;
+    }
+
+    const { data, error } = await this.client!
+      .from('family_shopping_items')
+      .insert(rows)
+      .select('*');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as FamilyShoppingItem[];
+  }
+
+  async updateShoppingItem(
+    id: string,
+    patch: Partial<Omit<FamilyShoppingItem, 'id' | 'created_at'>>,
+  ): Promise<FamilyShoppingItem> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const idx = state.shoppingItems.findIndex((s) => s.id === id);
+      if (idx === -1) throw new Error('Einkaufsartikel nicht gefunden.');
+      const updated: FamilyShoppingItem = {
+        ...state.shoppingItems[idx],
+        ...patch,
+      };
+      state.shoppingItems[idx] = updated;
+      this.saveDemoState(state);
+      return updated;
+    }
+
+    const { data, error } = await this.client!
+      .from('family_shopping_items')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as FamilyShoppingItem;
+  }
+
+  async deleteShoppingItem(id: string): Promise<void> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      state.shoppingItems = state.shoppingItems.filter((s) => s.id !== id);
+      this.saveDemoState(state);
+      return;
+    }
+    const { error } = await this.client!
+      .from('family_shopping_items')
+      .delete()
+      .eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
+  async clearCheckedShoppingItems(): Promise<void> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      state.shoppingItems = state.shoppingItems.filter((s) => !s.checked);
+      this.saveDemoState(state);
+      return;
+    }
+    const { error } = await this.client!
+      .from('family_shopping_items')
+      .delete()
+      .eq('checked', true);
+    if (error) throw new Error(error.message);
+  }
+
+  async getOrgaTasks(): Promise<FamilyOrgaTask[]> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      return [...state.orgaTasks].sort((a, b) =>
+        a.created_at.localeCompare(b.created_at),
+      );
+    }
+    const { data, error } = await this.client!
+      .from('family_orga_tasks')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as FamilyOrgaTask[];
+  }
+
+  async createOrgaTask(input: {
+    title: string;
+    notes?: string;
+    day_label?: string;
+    assigned_to?: string | null;
+    done?: boolean;
+    created_by?: string | null;
+  }): Promise<FamilyOrgaTask> {
+    const cleanTitle = input.title.trim();
+    if (!cleanTitle) throw new Error('Bitte eine Aufgabe eingeben.');
+
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const created: FamilyOrgaTask = {
+        id: 'demo-orga-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title: cleanTitle,
+        notes: input.notes?.trim() ?? '',
+        day_label: input.day_label?.trim() ?? '',
+        assigned_to: input.assigned_to ?? null,
+        done: input.done ?? false,
+        created_by: input.created_by ?? state.currentUserId ?? null,
+        created_at: new Date().toISOString(),
+      };
+      state.orgaTasks.push(created);
+      this.saveDemoState(state);
+      return created;
+    }
+
+    const { data, error } = await this.client!
+      .from('family_orga_tasks')
+      .insert({
+        title: cleanTitle,
+        notes: input.notes?.trim() ?? '',
+        day_label: input.day_label?.trim() ?? '',
+        assigned_to: input.assigned_to ?? null,
+        done: input.done ?? false,
+        created_by: input.created_by ?? null,
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as FamilyOrgaTask;
+  }
+
+  async updateOrgaTask(
+    id: string,
+    patch: Partial<Omit<FamilyOrgaTask, 'id' | 'created_at'>>,
+  ): Promise<FamilyOrgaTask> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      const idx = state.orgaTasks.findIndex((t) => t.id === id);
+      if (idx === -1) throw new Error('Aufgabe nicht gefunden.');
+      const updated: FamilyOrgaTask = {
+        ...state.orgaTasks[idx],
+        ...patch,
+      };
+      state.orgaTasks[idx] = updated;
+      this.saveDemoState(state);
+      return updated;
+    }
+
+    const { data, error } = await this.client!
+      .from('family_orga_tasks')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as FamilyOrgaTask;
+  }
+
+  async deleteOrgaTask(id: string): Promise<void> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      state.orgaTasks = state.orgaTasks.filter((t) => t.id !== id);
+      this.saveDemoState(state);
+      return;
+    }
+    const { error } = await this.client!
+      .from('family_orga_tasks')
+      .delete()
+      .eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
+  subscribeToPlanningChanges(onChange: () => void): () => void {
+    if (this.isDemoMode || !this.client) {
+      return () => {};
+    }
+
+    const channel = this.client
+      .channel('family-planning-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'family_meal_items' },
+        () => onChange(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'family_shopping_items' },
+        () => onChange(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'family_orga_tasks' },
+        () => onChange(),
+      )
+      .subscribe();
+
+    return () => {
+      void this.client?.removeChannel(channel);
+    };
   }
 }
 
