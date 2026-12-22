@@ -179,7 +179,7 @@ create policy "Authenticated users can select profiles"
 drop policy if exists "Authenticated users can insert profiles" on public.profiles;
 create policy "Authenticated users can insert profiles"
   on public.profiles for insert to authenticated
-  with check ((select auth.uid()) = id);
+  with check ((select auth.uid()) = id and role = 'member');
 
 drop policy if exists "Authenticated users can update profiles" on public.profiles;
 create policy "Authenticated users can update profiles"
@@ -215,42 +215,157 @@ create policy "Authenticated users can select wichtel_rounds"
   using ((select auth.uid()) is not null);
 
 drop policy if exists "Authenticated users can insert wichtel_rounds" on public.wichtel_rounds;
-create policy "Authenticated users can insert wichtel_rounds"
+drop policy if exists "Admins can insert wichtel_rounds" on public.wichtel_rounds;
+create policy "Admins can insert wichtel_rounds"
   on public.wichtel_rounds for insert to authenticated
-  with check ((select auth.uid()) is not null);
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "Authenticated users can update wichtel_rounds" on public.wichtel_rounds;
-create policy "Authenticated users can update wichtel_rounds"
+drop policy if exists "Admins can update wichtel_rounds" on public.wichtel_rounds;
+create policy "Admins can update wichtel_rounds"
   on public.wichtel_rounds for update to authenticated
-  using ((select auth.uid()) is not null)
-  with check ((select auth.uid()) is not null);
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "Authenticated users can delete wichtel_rounds" on public.wichtel_rounds;
-create policy "Authenticated users can delete wichtel_rounds"
+drop policy if exists "Admins can delete wichtel_rounds" on public.wichtel_rounds;
+create policy "Admins can delete wichtel_rounds"
   on public.wichtel_rounds for delete to authenticated
-  using ((select auth.uid()) is not null);
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 -- Policies for public.wichtel_participants
 drop policy if exists "Authenticated users can select wichtel_participants" on public.wichtel_participants;
-create policy "Authenticated users can select wichtel_participants"
+drop policy if exists "Users can select own wichtel_participant or admin" on public.wichtel_participants;
+create policy "Users can select own wichtel_participant or admin"
   on public.wichtel_participants for select to authenticated
-  using ((select auth.uid()) is not null);
+  using (
+    (select auth.uid()) = user_id
+    or exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "Authenticated users can insert wichtel_participants" on public.wichtel_participants;
-create policy "Authenticated users can insert wichtel_participants"
+drop policy if exists "Admins can insert wichtel_participants" on public.wichtel_participants;
+create policy "Admins can insert wichtel_participants"
   on public.wichtel_participants for insert to authenticated
-  with check ((select auth.uid()) is not null);
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "Authenticated users can update wichtel_participants" on public.wichtel_participants;
-create policy "Authenticated users can update wichtel_participants"
+drop policy if exists "Users can update own wichtel_participant or admin" on public.wichtel_participants;
+create policy "Users can update own wichtel_participant or admin"
   on public.wichtel_participants for update to authenticated
-  using ((select auth.uid()) is not null)
-  with check ((select auth.uid()) is not null);
+  using (
+    (select auth.uid()) = user_id
+    or exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    or exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "Authenticated users can delete wichtel_participants" on public.wichtel_participants;
-create policy "Authenticated users can delete wichtel_participants"
+drop policy if exists "Admins can delete wichtel_participants" on public.wichtel_participants;
+create policy "Admins can delete wichtel_participants"
   on public.wichtel_participants for delete to authenticated
-  using ((select auth.uid()) is not null);
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
+
+-- Prevent non-admins from tampering with secret draw columns on their own row
+create or replace function public.prevent_wichtel_assignment_tampering()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller_is_admin boolean;
+begin
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin'
+  ) into caller_is_admin;
+
+  if not caller_is_admin then
+    new.round_id := old.round_id;
+    new.user_id := old.user_id;
+    new.assigned_partner_id := old.assigned_partner_id;
+    new.assigned_color_name := old.assigned_color_name;
+    new.assigned_color_hex := old.assigned_color_hex;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.prevent_wichtel_assignment_tampering() from public, anon, authenticated;
+
+drop trigger if exists before_wichtel_participant_update on public.wichtel_participants;
+create trigger before_wichtel_participant_update
+  before update on public.wichtel_participants
+  for each row execute function public.prevent_wichtel_assignment_tampering();
+
+-- Safe participant summary RPC (never exposes assigned_partner_id or assigned_color_*)
+create or replace function public.get_wichtel_participants_summary(p_round_id uuid)
+returns table (
+  id uuid,
+  round_id uuid,
+  user_id uuid,
+  wishlist_note text,
+  revealed boolean
+)
+language sql
+security definer
+set search_path = ''
+as $$
+  select wp.id, wp.round_id, wp.user_id, wp.wishlist_note, wp.revealed
+  from public.wichtel_participants wp
+  where wp.round_id = p_round_id
+    and (select auth.uid()) is not null;
+$$;
+
+revoke all on function public.get_wichtel_participants_summary(uuid) from public, anon;
+grant execute on function public.get_wichtel_participants_summary(uuid) to authenticated;
 
 -- Policies for public.family_events
 drop policy if exists "Authenticated users can select family_events" on public.family_events;
@@ -837,6 +952,9 @@ create table if not exists public.fn_coding_dojo_state (
   updated_at timestamptz not null default now()
 );
 
+revoke all on public.fn_coding_dojo_state from public, anon;
+grant select, insert, update, delete on public.fn_coding_dojo_state to authenticated;
+
 alter table public.fn_coding_dojo_state enable row level security;
 
 drop policy if exists "fn_coding_dojo_select_own" on public.fn_coding_dojo_state;
@@ -844,29 +962,59 @@ create policy "fn_coding_dojo_select_own"
   on public.fn_coding_dojo_state
   for select
   to authenticated
-  using ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "fn_coding_dojo_insert_own" on public.fn_coding_dojo_state;
 create policy "fn_coding_dojo_insert_own"
   on public.fn_coding_dojo_state
   for insert
   to authenticated
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "fn_coding_dojo_update_own" on public.fn_coding_dojo_state;
 create policy "fn_coding_dojo_update_own"
   on public.fn_coding_dojo_state
   for update
   to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 drop policy if exists "fn_coding_dojo_delete_own" on public.fn_coding_dojo_state;
 create policy "fn_coding_dojo_delete_own"
   on public.fn_coding_dojo_state
   for delete
   to authenticated
-  using ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin'
+    )
+  );
 
 -- -----------------------------------------------------------------------------
 -- 12. Shared Family Planning ("Essen & Einkauf")

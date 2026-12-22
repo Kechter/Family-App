@@ -9,16 +9,13 @@ export interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
-  const { signIn, signUp, demoSignIn, isDemoMode } = useFamily();
+  const { signIn, demoSignIn, isDemoMode } = useFamily();
 
-  const [setupMode, setSetupMode] = useState(false);
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [demoLoadingId, setDemoLoadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [demoProfiles, setDemoProfiles] = useState<Profile[]>([]);
 
   useEffect(() => {
@@ -40,44 +37,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
     }
   };
 
-  const handleTabChange = (nextSetupMode: boolean) => {
-    setSetupMode(nextSetupMode);
-    setError(null);
-    if (nextSetupMode) {
-      setSuccessMessage(null);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccessMessage(null);
     setLoading(true);
 
     try {
-      if (!setupMode) {
-        const res = await signIn(email, password);
-        if (res.error) {
-          setError(res.error);
-          return;
-        }
-        navigateAfterLogin();
-      } else {
-        const res = await signUp(email, password, username);
-        if (res.error) {
-          setError(res.error);
-          return;
-        }
-        if (res.hasSession) {
-          navigateAfterLogin();
-          return;
-        }
-        setSuccessMessage(
-          'Konto erfolgreich erstellt! Du kannst dich jetzt mit deiner E-Mail-Adresse anmelden.',
-        );
-        setSetupMode(false);
-        setPassword('');
+      const res = await signIn(email, password);
+      if (res.error) {
+        setError(res.error);
+        return;
       }
+      navigateAfterLogin();
     } finally {
       setLoading(false);
     }
@@ -85,7 +56,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
 
   const handleDemoLogin = async (profileId: string) => {
     setError(null);
-    setSuccessMessage(null);
     setDemoLoadingId(profileId);
     try {
       const user = await demoSignIn(profileId);
@@ -125,72 +95,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
 
         {/* Auth Card */}
         <UiCard className="space-y-5">
-          {/* 2-tab pill toggle */}
-          <div
-            className="grid grid-cols-2 gap-1 rounded-input bg-surface-alt p-1 border border-border"
-            role="tablist"
-            aria-label="Anmeldung oder Registrierung"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!setupMode}
-              onClick={() => handleTabChange(false)}
-              className={`rounded-btn py-2 px-3 text-sm transition-all cursor-pointer ${
-                !setupMode
-                  ? 'bg-surface text-main font-bold shadow-sm'
-                  : 'text-muted hover:text-main font-semibold'
-              }`}
-            >
-              Anmelden
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={setupMode}
-              onClick={() => handleTabChange(true)}
-              className={`rounded-btn py-2 px-3 text-sm transition-all cursor-pointer ${
-                setupMode
-                  ? 'bg-surface text-main font-bold shadow-sm'
-                  : 'text-muted hover:text-main font-semibold'
-              }`}
-            >
-              Neu registrieren
-            </button>
-          </div>
-
           <UiAlert
             type="error"
             message={error}
             dismissible
             onDismiss={() => setError(null)}
           />
-          <UiAlert
-            type="success"
-            message={successMessage}
-            dismissible
-            onDismiss={() => setSuccessMessage(null)}
-          />
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {setupMode && (
-              <div>
-                <label htmlFor="login-username" className="form-label">
-                  Vorname / Rufname
-                </label>
-                <input
-                  id="login-username"
-                  type="text"
-                  required
-                  autoComplete="name"
-                  placeholder="z. B. Jonathan"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="input-field"
-                />
-              </div>
-            )}
-
             <div>
               <label htmlFor="login-email" className="form-label">
                 E-Mail
@@ -209,14 +121,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
 
             <div>
               <label htmlFor="login-password" className="form-label">
-                {setupMode ? 'Passwort (mind. 6 Zeichen)' : 'Passwort'}
+                Passwort
               </label>
               <input
                 id="login-password"
                 type="password"
                 required
-                minLength={setupMode ? 6 : undefined}
-                autoComplete={setupMode ? 'new-password' : 'current-password'}
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -231,9 +142,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
               loading={loading}
               disabled={demoLoadingId !== null}
             >
-              {setupMode ? 'Konto erstellen & mitmachen' : 'Anmelden'}
+              Anmelden
             </UiButton>
           </form>
+
+          <p className="text-xs text-center text-muted pt-1">
+            Noch keinen Zugang? Zugänge werden intern vom Familien-Admin im Profil angelegt.
+          </p>
         </UiCard>
 
         {/* Demo Quick-Login Section */}

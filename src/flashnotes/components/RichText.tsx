@@ -11,6 +11,7 @@ function renderMath(expr: string, displayMode: boolean, key: string): React.Reac
   const html = katex.renderToString(expr, {
     throwOnError: false,
     displayMode,
+    trust: false,
   });
 
   if (displayMode) {

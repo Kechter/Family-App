@@ -61,9 +61,55 @@ Deno.serve(async (req: Request) => {
 
     const payload = await req.json();
     const action = payload?.action as string | undefined;
-    const targetUserId = payload?.targetUserId as string | undefined;
 
-    if (!action || !targetUserId) {
+    if (!action) {
+      return jsonResponse({ error: "action ist erforderlich." }, 400);
+    }
+
+    if (action === "create-user") {
+      const email =
+        typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : "";
+      const username =
+        typeof payload?.username === "string" ? payload.username.trim() : "";
+      const password =
+        typeof payload?.password === "string" ? payload.password : "";
+
+      if (!email || !email.includes("@")) {
+        return jsonResponse({ error: "Bitte eine gültige E-Mail-Adresse angeben." }, 400);
+      }
+      if (!username) {
+        return jsonResponse({ error: "Bitte einen Namen angeben." }, 400);
+      }
+      if (password.length < 6) {
+        return jsonResponse(
+          { error: "Das Passwort muss mindestens 6 Zeichen lang sein." },
+          400,
+        );
+      }
+
+      const { data: created, error: createErr } =
+        await supabaseAdmin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { username },
+        });
+
+      if (createErr || !created?.user) {
+        return jsonResponse(
+          { error: createErr?.message || "Benutzer konnte nicht erstellt werden." },
+          400,
+        );
+      }
+
+      return jsonResponse(
+        { ok: true, userId: created.user.id, email, username },
+        200,
+      );
+    }
+
+    const targetUserId = payload?.targetUserId as string | undefined;
+    if (!targetUserId) {
       return jsonResponse({ error: "action und targetUserId sind erforderlich." }, 400);
     }
 

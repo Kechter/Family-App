@@ -23,6 +23,7 @@ import base64
 import datetime as dt
 import json
 import os
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -43,24 +44,30 @@ def create_garmin_client() -> Garmin:
     token_b64 = os.environ.get("GARMIN_TOKENSTORE_B64", "").strip()
     if token_b64:
         tmpdir = tempfile.mkdtemp(prefix="garth_")
-        decoded = base64.b64decode(token_b64).decode("utf-8")
-        # Support either raw garth directory bundle JSON or single token file
         try:
-            bundle = json.loads(decoded)
-            if isinstance(bundle, dict) and "oauth1_token.json" in bundle:
-                for fname, content in bundle.items():
-                    with open(os.path.join(tmpdir, fname), "w", encoding="utf-8") as f:
-                        f.write(content if isinstance(content, str) else json.dumps(content))
-            else:
+            decoded = base64.b64decode(token_b64).decode("utf-8")
+            # Support either raw garth directory bundle JSON or single token file
+            try:
+                bundle = json.loads(decoded)
+                if isinstance(bundle, dict) and "oauth1_token.json" in bundle:
+                    for fname, content in bundle.items():
+                        safe_name = os.path.basename(str(fname))
+                        if not safe_name or safe_name in (".", ".."):
+                            continue
+                        with open(os.path.join(tmpdir, safe_name), "w", encoding="utf-8") as f:
+                            f.write(content if isinstance(content, str) else json.dumps(content))
+                else:
+                    with open(os.path.join(tmpdir, "oauth1_token.json"), "w", encoding="utf-8") as f:
+                        f.write(decoded)
+            except json.JSONDecodeError:
                 with open(os.path.join(tmpdir, "oauth1_token.json"), "w", encoding="utf-8") as f:
                     f.write(decoded)
-        except json.JSONDecodeError:
-            with open(os.path.join(tmpdir, "oauth1_token.json"), "w", encoding="utf-8") as f:
-                f.write(decoded)
 
-        client = Garmin()
-        client.login(tmpdir)
-        return client
+            client = Garmin()
+            client.login(tmpdir)
+            return client
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
 
     email = os.environ.get("GARMIN_EMAIL", "").strip()
     password = os.environ.get("GARMIN_PASSWORD", "").strip()

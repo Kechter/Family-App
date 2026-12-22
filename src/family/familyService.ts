@@ -1,5 +1,4 @@
 import {
-  createEphemeralSupabaseClient,
   getSupabaseClient,
   isSupabaseConfigured,
 } from '../lib/supabaseClient';
@@ -802,7 +801,26 @@ class FamilyService {
     return { user: null, hasSession: false, error: null };
   }
 
+  private clearAdminLocalStorage(): void {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const keys = [
+        'flashnotes_state_v2',
+        'flashnotes_coding_dojo_v1',
+        'flashnotes_exam_attempts_v1',
+        'flashnotes_exam_drafts_v1',
+        'family_app_gym_state_v1',
+      ];
+      for (const key of keys) {
+        localStorage.removeItem(key);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   async signOut(): Promise<void> {
+    this.clearAdminLocalStorage();
     if (this.isDemoMode) {
       const state = this.getDemoState();
       state.currentUserId = null;
@@ -850,7 +868,7 @@ class FamilyService {
         username:
           (user.user_metadata?.username as string) ||
           (user.email ? user.email.split('@')[0] : 'Benutzer'),
-        role: (user.user_metadata?.role as 'admin' | 'member') || 'member',
+        role: 'member',
         birthday: null,
         avatar_color: '#dc2626',
         wishlist: '',
@@ -962,15 +980,31 @@ class FamilyService {
     }
 
     try {
-      const adminClient = createEphemeralSupabaseClient();
-      const { data, error } = await adminClient.auth.signUp({
-        email: cleanEmail,
-        password: tempPassword,
-        options: { data: { username: cleanName } },
-      });
+      const { data: sessionData } = await this.client!.auth.getSession();
+      if (!sessionData.session) {
+        return { error: 'Keine aktive Sitzung.', inviteText: '' };
+      }
+      const { data, error } = await this.client!.functions.invoke(
+        'admin-user-actions',
+        {
+          body: {
+            action: 'create-user',
+            email: cleanEmail.toLowerCase(),
+            password: tempPassword,
+            username: cleanName,
+          },
+        },
+      );
       if (error) return { error: error.message, inviteText: '' };
-      if (role === 'admin' && data?.user?.id) {
-        await this.adminSetUserRole(data.user.id, 'admin');
+      if (data?.error) return { error: String(data.error), inviteText: '' };
+      if (role === 'admin' && data?.userId) {
+        const roleRes = await this.adminSetUserRole(
+          String(data.userId),
+          'admin',
+        );
+        if (roleRes.error) {
+          return { error: roleRes.error, inviteText: '' };
+        }
       }
       return { error: null, inviteText };
     } catch (err) {
@@ -1110,6 +1144,47 @@ class FamilyService {
   // ---------------------------------------------------------------------------
   // Wichteln
   // ---------------------------------------------------------------------------
+  async getWichtelParticipants(roundId: string): Promise<WichtelParticipant[]> {
+    if (this.isDemoMode) {
+      const state = this.getDemoState();
+      return state.participants
+        .filter((p) => p.round_id === roundId)
+        .map((p) => ({
+          ...p,
+          profile: state.profiles.find((pr) => pr.id === p.user_id),
+        }));
+    }
+
+    const [{ data: summaryRows, error }, profiles] = await Promise.all([
+      this.client!.rpc('get_wichtel_participants_summary', {
+        p_round_id: roundId,
+      }),
+      this.getAllProfiles(),
+    ]);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
+    return (
+      (summaryRows ?? []) as Array<{
+        id: string;
+        round_id: string;
+        user_id: string;
+        wishlist_note: string;
+        revealed: boolean;
+      }>
+    ).map((row) => ({
+      id: row.id,
+      round_id: row.round_id,
+      user_id: row.user_id,
+      wishlist_note: row.wishlist_note ?? '',
+      revealed: Boolean(row.revealed),
+      profile: profileMap.get(row.user_id),
+    }));
+  }
+
   async getActiveWichtelRound(): Promise<{
     round: WichtelRound | null;
     participants: WichtelParticipant[];
@@ -1119,12 +1194,7 @@ class FamilyService {
       const sorted = [...state.rounds].sort((a, b) => b.year - a.year);
       const round = sorted[0] ?? null;
       if (!round) return { round: null, participants: [] };
-      const participants = state.participants
-        .filter((p) => p.round_id === round.id)
-        .map((p) => ({
-          ...p,
-          profile: state.profiles.find((pr) => pr.id === p.user_id),
-        }));
+      const participants = await this.getWichtelParticipants(round.id);
       return { round, participants };
     }
 
@@ -1140,14 +1210,11 @@ class FamilyService {
     }
 
     const round = rounds[0] as WichtelRound;
-    const { data: partRows } = await this.client!
-      .from('wichtel_participants')
-      .select('*, profile:profiles!wichtel_participants_user_id_fkey(*)')
-      .eq('round_id', round.id);
+    const participants = await this.getWichtelParticipants(round.id);
 
     return {
       round,
-      participants: (partRows ?? []) as WichtelParticipant[],
+      participants,
     };
   }
 
@@ -1428,13 +1495,28 @@ class FamilyService {
       };
     }
 
-    const { round, participants } = await this.getActiveWichtelRound();
-    if (!round || round.id !== roundId || round.status !== 'drawn') {
-      return null;
-    }
-    const mine = participants.find((p) => p.user_id === currentUserId);
-    if (!mine || !mine.assigned_partner_id) return null;
+    const { data: roundRow, error: roundErr } = await this.client!
+      .from('wichtel_rounds')
+      .select('*')
+      .eq('id', roundId)
+      .maybeSingle();
 
+    if (roundErr || !roundRow) return null;
+    const round = roundRow as WichtelRound;
+    if (round.status !== 'drawn') return null;
+
+    const { data: mineRow, error: mineErr } = await this.client!
+      .from('wichtel_participants')
+      .select('*')
+      .eq('round_id', roundId)
+      .eq('user_id', currentUserId)
+      .maybeSingle();
+
+    if (mineErr || !mineRow) return null;
+    const mine = mineRow as WichtelParticipant;
+    if (!mine.assigned_partner_id) return null;
+
+    const participants = await this.getWichtelParticipants(roundId);
     const partnerPart = participants.find(
       (p) => p.user_id === mine.assigned_partner_id,
     );

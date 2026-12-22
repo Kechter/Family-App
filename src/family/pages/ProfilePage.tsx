@@ -30,10 +30,32 @@ const PASSWORD_WORDS = [
   'punsch',
 ] as const;
 
+const PASSWORD_SYMBOLS = ['!', '#', '$', '%', '&', '*', '?'] as const;
+
+function getSecureRandomInt(maxExclusive: number): number {
+  if (
+    typeof window !== 'undefined' &&
+    window.crypto &&
+    typeof window.crypto.getRandomValues === 'function'
+  ) {
+    const buf = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+    let val = 0;
+    do {
+      window.crypto.getRandomValues(buf);
+      val = buf[0];
+    } while (val >= limit);
+    return val % maxExclusive;
+  }
+  return Math.floor(Math.random() * maxExclusive);
+}
+
 function createReadablePassword(): string {
-  const word = PASSWORD_WORDS[Math.floor(Math.random() * PASSWORD_WORDS.length)];
-  const num = Math.floor(100 + Math.random() * 900);
-  return `${word}-${num}!`;
+  const word1 = PASSWORD_WORDS[getSecureRandomInt(PASSWORD_WORDS.length)];
+  const word2 = PASSWORD_WORDS[getSecureRandomInt(PASSWORD_WORDS.length)];
+  const digits = String(1000 + getSecureRandomInt(9000));
+  const symbol = PASSWORD_SYMBOLS[getSecureRandomInt(PASSWORD_SYMBOLS.length)];
+  return `${word1}-${word2}-${digits}${symbol}`;
 }
 
 function formatBirthday(birthday?: string | null): string {
